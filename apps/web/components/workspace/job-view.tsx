@@ -3,12 +3,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Download, Plus } from "lucide-react";
+import { AlertTriangle, Plus } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cancelJob } from "@/lib/client/api";
 import { useJob } from "@/hooks/use-job";
 import { cn } from "@/lib/utils";
+import { StemPlayer } from "@/components/player/stem-player";
 import { JobProgress } from "./job-progress";
 import { JOB_START_KEY } from "./workspace";
 
@@ -95,7 +96,7 @@ export function JobPage({ id }: { id: string }) {
     );
   }
   if (job.status === "done") {
-    return <ResultSummary job={job} />;
+    return <StemPlayer job={job} />;
   }
   return (
     <div className="mx-auto max-w-2xl">
@@ -114,48 +115,6 @@ export function JobPage({ id }: { id: string }) {
           }
         }}
       />
-    </div>
-  );
-}
-
-/** Placeholder result view; Phase 8 replaces this with the full StemPlayer. */
-function ResultSummary({ job }: { job: import("@stemcraft/shared").JobView }) {
-  return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-3xl font-semibold tracking-tight">Clean. Ready to download.</h1>
-        <p className="text-text-dim">
-          {job.filename}
-          {job.bpm ? ` · ${Math.round(job.bpm)} BPM` : ""}
-          {job.key ? ` · ${job.key}` : ""}
-        </p>
-      </div>
-      <ul
-        className="divide-y divide-border rounded-2xl border border-border bg-surface-1"
-        aria-label="Stems"
-      >
-        {job.stems
-          .filter((s) => s.format === "mp3")
-          .map((s) => (
-            <li key={s.file} className="flex items-center justify-between gap-3 p-4">
-              <span className="capitalize">{s.kind.replace("_", " ")}</span>
-              <a
-                href={s.url}
-                download
-                className={buttonVariants({ variant: "outline", size: "sm" })}
-                aria-label={`Download ${s.kind} MP3`}
-              >
-                <Download /> MP3
-              </a>
-            </li>
-          ))}
-      </ul>
-      <div className="flex gap-3">
-        <a href={`/api/jobs/${job.id}/zip?format=mp3`} className={buttonVariants({ size: "lg" })}>
-          <Download /> Download all
-        </a>
-        {newTrack}
-      </div>
     </div>
   );
 }

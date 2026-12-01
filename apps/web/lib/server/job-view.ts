@@ -10,6 +10,8 @@ const WorkerJob = z.object({
   progress: z.number().default(0),
   options: z.unknown(),
   created_at: z.number(),
+  started_at: z.number().nullish(),
+  finished_at: z.number().nullish(),
   bpm: z.number().nullish(),
   key: z.string().nullish(),
   error_code: z.string().nullish(),
@@ -47,6 +49,8 @@ export function toJobView(raw: unknown): JobView {
     progress: Math.round(w.progress),
     options: w.options,
     createdAt: w.created_at,
+    processingS:
+      w.started_at && w.finished_at ? Math.round((w.finished_at - w.started_at) * 10) / 10 : null,
     bpm: w.bpm ?? null,
     key: w.key ?? null,
     errorCode: code ?? (w.error_code ? "UNKNOWN" : null),

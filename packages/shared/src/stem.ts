@@ -46,3 +46,35 @@ export const Stem = z.object({
   createdAt: z.string(),
 });
 export type Stem = z.infer<typeof Stem>;
+
+/** Display order of lanes in the player (original first, then vocals family, then the music). */
+export const LANE_ORDER: readonly StemKind[] = [
+  "original",
+  "vocals",
+  "vocals_polished",
+  "lead",
+  "backing",
+  "instrumental",
+  "drums",
+  "bass",
+  "other",
+  "guitar",
+  "piano",
+];
+
+export const STEM_LABELS: Record<StemKind, string> = {
+  original: "Original",
+  vocals: "Vocals",
+  vocals_polished: "Vocals (polished)",
+  lead: "Lead vocal",
+  backing: "Backing vocals",
+  instrumental: "Instrumental",
+  drums: "Drums",
+  bass: "Bass",
+  other: "Other",
+  guitar: "Guitar",
+  piano: "Piano",
+};
+
+export const compareKinds = (a: StemKind, b: StemKind) =>
+  LANE_ORDER.indexOf(a) - LANE_ORDER.indexOf(b);

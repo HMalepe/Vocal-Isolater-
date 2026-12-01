@@ -20,6 +20,7 @@ export const JobView = z.object({
   progress: z.number().int().min(0).max(100),
   options: JobOptions,
   createdAt: z.number(),
+  processingS: z.number().nullable(),
   bpm: z.number().nullable(),
   key: z.string().nullable(),
   errorCode: ErrorCode.nullable(),

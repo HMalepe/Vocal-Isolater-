@@ -12,6 +12,7 @@ const view = (over: Record<string, unknown> = {}) => ({
   progress: 0,
   options: OPTIONS,
   createdAt: 1,
+  processingS: null,
   bpm: null,
   key: null,
   errorCode: null,
@@ -97,9 +98,11 @@ test("drop → options → progress → result", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Clean. Ready to download." })).toBeVisible({
     timeout: 15_000,
   });
-  await expect(page.getByRole("link", { name: "Download vocals MP3" })).toHaveAttribute(
+  await expect(page.getByTestId("stem-player")).toBeVisible();
+  await expect(page.getByTestId("lane-vocals")).toBeVisible();
+  await expect(page.getByRole("link", { name: "All (MP3)" })).toHaveAttribute(
     "href",
-    `/api/jobs/${JOB}/stems/vocals.mp3`,
+    `/api/jobs/${JOB}/zip?format=mp3`,
   );
 });
 

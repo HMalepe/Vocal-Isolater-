@@ -26,3 +26,4 @@ eval/clips/*
 !eval/clips/.gitkeep
 test-results/
 playwright-report/
+docs/demo/
