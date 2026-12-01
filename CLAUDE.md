@@ -2,7 +2,7 @@
 
 ## Product in one line
 
-Premium web app that isolates vocals (and other stems) from any song using state-of-the-art open models, with studio-grade polish, a pro A/B waveform player, and instant downloads.
+Personal web tool (single user, no login) that isolates vocals (and other stems) from any song using state-of-the-art open models, with studio-grade polish, a pro A/B waveform player, and instant downloads.
 
 ## Source of truth
 
@@ -12,8 +12,7 @@ Read before any work: `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DESIGN_SYSTEM
 
 - **Frontend:** Next.js 15 (App Router) + TypeScript (strict) + Tailwind CSS v4 + shadcn/ui + Framer Motion + wavesurfer.js v7. Deployed on Vercel.
 - **Backend GPU worker:** Python 3.11 on **Modal** (`modal` SDK), `audio-separator` library, ffmpeg. A10G GPU default.
-- **Data/Auth/Storage:** Supabase (Postgres + RLS, Auth with Google + magic link, Storage buckets, Realtime).
-- **Payments:** Paystack (ZAR) behind a `PaymentProvider` interface so Stripe can be added later.
+- **State/Storage:** none beyond Modal: `modal.Volume` holds uploads + stems, `modal.Dict` holds job progress. **No database, no accounts, no sign-in, no credits, no payments** — this is a single-owner personal tool.
 - **Validation:** zod (TS), pydantic (Python).
 - **Testing:** Vitest + Playwright (web), pytest (worker).
 - **Package manager:** pnpm.
@@ -24,7 +23,6 @@ Read before any work: `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DESIGN_SYSTEM
 /apps/web        Next.js app
 /apps/worker     Modal Python worker
 /packages/shared shared TS types + zod schemas (job, stem, preset)
-/supabase        migrations, seed, RLS policies
 /docs            specs (read-only unless asked)
 ```
 
@@ -34,7 +32,7 @@ Read before any work: `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DESIGN_SYSTEM
 - Mobile-first; flawless at 375px and 1440px. Lighthouse ≥ 95 performance/accessibility on landing.
 - WCAG AA: keyboard navigable, focus rings, aria labels on all player controls, reduced-motion respected.
 - All secrets in env vars; never commit `.env*`. Provide `.env.example` for every app.
-- Every API input validated with zod/pydantic. Every Supabase table has RLS enabled.
+- Every API input validated with zod/pydantic. Worker endpoints require the `WORKER_SECRET`, sent only from Next.js server routes.
 - Typed end to end: shared job/stem types in `packages/shared`.
 - Errors: user-friendly copy in UI, structured logs on server (job id in every log line).
 

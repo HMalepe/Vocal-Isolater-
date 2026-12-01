@@ -22,9 +22,9 @@ Working name: **Stemcraft** (rename anywhere — search/replace `Stemcraft`).
 | `docs/QA_CHECKLIST.md`   | Final acceptance tests before launch                             |
 | `prompts/01…12`          | Phased build prompts — paste in order                            |
 
-## Accounts you need before Phase 4
+## Accounts you need before Phase 5
 
-- GitHub, Vercel (frontend), **Modal** (GPU backend, free credits monthly), **Supabase** (auth, DB, storage), **Paystack** (ZAR payments; Stripe also works if you have it), Resend (email, optional), PostHog (analytics, optional).
+- A **Modal** account (GPU worker). Vercel is optional — you can run the web app locally with `pnpm dev`. Nothing else.
 
 ## Rules of thumb while building
 

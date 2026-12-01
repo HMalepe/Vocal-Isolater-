@@ -14,7 +14,7 @@ Library: `audio-separator` (wraps UVR models: Roformer, MDX-Net, VR, Demucs). Ru
 | 2-stem (vocals/instrumental) | BS-Roformer `model_bs_roformer_ep_317_sdr_12.9755.ckpt`                                       | Best vocals SDR in the library                  |
 | 4-stem                       | `htdemucs_ft`                                                                                 | vocals/drums/bass/other                         |
 | 6-stem                       | `htdemucs_6s`                                                                                 | adds guitar/piano (piano is weak; label "beta") |
-| Max quality (P1)             | Ensemble BS-Roformer + Mel-Roformer vocals; average waveforms (`ensemble_algorithm=avg_wave`) | +1 credit                                       |
+| Max quality (P1)             | Ensemble BS-Roformer + Mel-Roformer vocals; average waveforms (`ensemble_algorithm=avg_wave`) | slower                                          |
 
 ## Stage 2 — Polish (vocals only)
 
@@ -33,7 +33,7 @@ Mel-Roformer karaoke model (`mel_band_roformer_karaoke_aufr33_viperx_sdr_10.1956
 
 - BPM + key: `librosa` beat tracking on instrumental; key via chroma + Krumhansl profile (or `essentia` if it installs cleanly).
 - Encode each stem: WAV 24-bit + MP3 320 (ffmpeg). Generate peaks JSON (2000 points, min/max pairs).
-- Upload to `stems/{user_id}/{job_id}/{kind}.{ext}`; insert `stems` rows.
+- Write to the Volume at `jobs/{job_id}/stems/{kind}.{ext}`; update `meta.json`.
 
 ## Implementation rules
 
@@ -41,7 +41,7 @@ Mel-Roformer karaoke model (`mel_band_roformer_karaoke_aufr33_viperx_sdr_10.1956
 - Model registry in `worker/pipeline/models.py` = single place to swap models.
 - Separator instances cached per container (load once, reuse).
 - Progress: stages weighted (ingest 5, separate 50, polish 20, split 15, encode 10) → `stage_progress`.
-- Timeouts per stage; on exception write `failed` + `error_code`, refund credits.
+- Timeouts per stage; on exception write `failed` + `error_code`.
 
 ## Quality evaluation (keep doing this forever)
 

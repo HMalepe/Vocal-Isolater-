@@ -1,10 +1,3 @@
-# Phase 12 — Deploy & launch
+# Phase 12 (revised) — Deploy for yourself
 
-- Vercel project for apps/web (monorepo root dir), env vars set for Production/Preview, custom domain + HTTPS.
-- Supabase production project: run migrations, set auth redirect URLs, Google OAuth production credentials, storage policies verified.
-- Modal production deploy with secrets; set warm container for Pro queue.
-- Paystack live keys + webhook URL; run one real R49 purchase then refund.
-- Write `docs/RUNBOOK.md`: deploy steps, rollback, rotating secrets, how to swap a model, how to read logs per job id, cost monitoring (Modal GPU spend alerts).
-- Final smoke test on production with 3 real songs on mobile + desktop.
-
-**Done when:** production URL live, smoke test passes, RUNBOOK written. Then list the top 10 post-launch improvements ranked by impact/effort.
+`modal deploy`, set the Modal secret, deploy web to Vercel with Deployment Protection (password) enabled or run locally. Write a README with the 5-step setup. Do a full end-to-end run with a real song.

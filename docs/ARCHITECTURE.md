@@ -1,94 +1,50 @@
-# Architecture — Stemcraft
-
-## 1. Overview
+# Architecture — Stemcraft (personal edition)
 
 ```
-Browser (Next.js on Vercel)
-  │ 1. request signed upload URL         ┌──────────────────────┐
-  ├──────────────────────────────────────▶ Next.js API routes    │
-  │ 2. PUT file directly to Supabase      │ (auth, credits, jobs) │
-  ├────────────▶ Supabase Storage         └─────────┬────────────┘
-  │ 3. POST /api/jobs  ─────────────────────────────┤ 4. debit credits (DB txn)
-  │                                                 │ 5. spawn Modal function (HTTP, signed)
-  │                                                 ▼
-  │                                      Modal GPU worker (Python)
-  │                                       - download input
-  │                                       - run pipeline stages
-  │                                       - upload stems → Storage
-  │                                       - update job row per stage
-  │ 6. Realtime subscription on jobs row ◀── Supabase Postgres
-  └ 7. Player streams signed URLs for stems
+Browser ──▶ Next.js (API routes, holds WORKER_SECRET) ──▶ Modal web app (GPU worker)
+                                                            ├─ modal.Volume  uploads/, stems/, meta.json per job
+                                                            └─ modal.Dict    live job status + progress
 ```
 
-## 2. Services
+No database, no auth provider, no object-storage service.
 
-- **apps/web (Vercel):** UI, API routes for auth-gated ops (create job, checkout, webhooks). Never runs ML.
-- **apps/worker (Modal):** `@app.function(gpu="A10G", timeout=900)` `process_job(job_id)`. Exposed via `@modal.fastapi_endpoint` (POST, HMAC-signed with `WORKER_SECRET`). Models cached in a `modal.Volume` so cold starts don't redownload. `min_containers=0` for cost; Pro queue uses a separate function with `min_containers=1` at launch traffic.
-- **Supabase:** Postgres (RLS), Auth, Storage (`uploads` private, `stems` private), Realtime on `jobs`.
+## Services
 
-## 3. Data model (Postgres)
+- **apps/web:** UI + thin API routes that validate input (zod) and proxy to the worker with an `x-signature` HMAC of the body (`WORKER_SECRET`).
+- **apps/worker (Modal):** FastAPI app via `@modal.asgi_app`. A10G function `process_job` (`min_containers=0`, timeout 900). Models cached on a Volume so cold starts don't re-download.
 
-```sql
-profiles(id uuid pk = auth.users.id, display_name text, plan text default 'free',
-         credits int default 3, monthly_quota_reset_at timestamptz, created_at)
+## Worker API (all require `x-signature: HMAC_SHA256(body-or-path, WORKER_SECRET)`)
 
-jobs(id uuid pk, user_id uuid fk, status text check in
-     ('queued','downloading','separating','polishing','splitting','encoding','done','failed','canceled'),
-     stage_progress int 0-100, options jsonb,  -- {mode, polish, split_lead, stems:2|4|6, quality}
-     input_path text, input_meta jsonb,        -- duration, sample_rate, format, size
-     error_code text, error_message text, credits_charged int,
-     bpm numeric, musical_key text,
-     created_at, started_at, finished_at, expires_at)
+| Method | Route                     | Purpose                                                                        |
+| ------ | ------------------------- | ------------------------------------------------------------------------------ |
+| POST   | `/jobs`                   | multipart: file + options JSON → `{jobId}`; stores input, spawns `process_job` |
+| GET    | `/jobs/{id}`              | status, stage, progress, options, meta (BPM/key), stem list                    |
+| POST   | `/jobs/{id}/cancel`       | terminate the Modal call, mark canceled                                        |
+| GET    | `/jobs`                   | list recent jobs (library)                                                     |
+| GET    | `/jobs/{id}/stems/{file}` | stream a stem / peaks JSON (Range supported)                                   |
+| GET    | `/jobs/{id}/zip`          | stream ZIP of stems                                                            |
+| DELETE | `/jobs/{id}`              | delete a job's files                                                           |
 
-stems(id uuid pk, job_id fk, kind text  -- original|vocals|vocals_polished|instrumental|lead|backing|drums|bass|other|guitar|piano
-      , storage_path text, format text, duration_s numeric, peaks_path text, created_at)
+Next.js routes mirror these (`/api/jobs…`) and add the signature. Large uploads go browser → Next.js route → worker (stream, never buffered fully); limit 100 MB.
 
-credit_ledger(id, user_id, delta int, reason text  -- signup|purchase|job|refund|subscription
-             , ref text, created_at)                -- source of truth; profiles.credits is cached sum
+## Job lifecycle
 
-payments(id, user_id, provider text, provider_ref text unique, amount_cents int, currency 'ZAR',
-         product text, status text, raw jsonb, created_at)
+`queued → downloading → separating → polishing? → splitting? → encoding → done` (or `failed` / `canceled`). Worker updates the `modal.Dict` entry per stage; the UI polls `/api/jobs/:id` every 2s. Peaks (2000 min/max pairs per stem) are precomputed so the player draws instantly.
 
-share_links(id, job_id, slug text unique, expires_at, created_at)
-```
+## Data on the Volume
 
-- RLS: users read/write only their own rows; worker uses service role key.
-- Credit debit happens in a Postgres function `create_job_and_debit(...)` (single transaction, `for update` lock on profile). Failed jobs auto-refund via ledger.
-- Cron (Supabase scheduled function): delete expired jobs + storage objects nightly; reset monthly free quota.
+`/data/jobs/{job_id}/input.ext`, `/data/jobs/{job_id}/meta.json` (options, input_meta, status, timestamps, bpm, key, error), `/data/jobs/{job_id}/stems/{kind}.{wav|mp3}`, `peaks/{kind}.json`. A nightly `modal.Period` function deletes jobs older than 30 days.
 
-## 4. API contracts (Next.js routes)
+## Security
 
-| Method | Route                    | Body / returns                                                            |
-| ------ | ------------------------ | ------------------------------------------------------------------------- |
-| POST   | `/api/uploads/sign`      | `{filename, size, mime}` → `{path, signedUrl}` (validates size/type)      |
-| POST   | `/api/jobs`              | `{inputPath, options}` → `{jobId}` (402 if insufficient credits)          |
-| GET    | `/api/jobs/:id`          | job + stems with fresh signed URLs (1h)                                   |
-| POST   | `/api/jobs/:id/cancel`   | cancels Modal call, refunds                                               |
-| GET    | `/api/jobs/:id/zip`      | streams ZIP of stems                                                      |
-| POST   | `/api/checkout`          | `{product}` → Paystack authorization URL                                  |
-| POST   | `/api/webhooks/paystack` | verify `x-paystack-signature` (HMAC SHA512), idempotent on `provider_ref` |
-| POST   | `/api/share`             | `{jobId}` → `{url}`                                                       |
+- Worker endpoints reject unsigned/incorrect signatures; Next.js is the only caller.
+- ffprobe + magic-byte check before processing; MIME + size limits at the route.
+- Protect the deployed site (Vercel password/Deployment Protection) — see PRD §3.
 
-Worker endpoint: `POST {MODAL_URL}/process` body `{job_id}` header `x-signature: HMAC_SHA256(body, WORKER_SECRET)`.
+## Observability
 
-## 5. Job lifecycle
+Structured JSON logs with `job_id` on every line (worker + API). No third-party analytics.
 
-`queued → downloading → separating → polishing? → splitting? → encoding → done` (or `failed`).
-Worker writes `status` + `stage_progress` at each stage; frontend subscribes via Realtime and falls back to polling every 3s if the socket drops.
-Waveform peaks precomputed in worker (JSON, 2000 points per stem) so the player renders instantly without decoding full WAVs.
+## Env
 
-## 6. Security
-
-- Signed upload URLs scoped to `uploads/{user_id}/{uuid}.{ext}`; MIME + magic-byte check in worker (ffprobe) before processing.
-- Rate limit `/api/jobs` (10/min/user) and `/api/uploads/sign` via Upstash or Supabase table.
-- Webhook signature verification; never trust client-sent prices.
-- Stems served only through short-lived signed URLs.
-
-## 7. Observability
-
-- Structured JSON logs with `job_id` (worker + API). Sentry on web + worker. PostHog events: `upload_started`, `job_created`, `job_done`, `download_clicked`, `checkout_started`, `purchase_completed`.
-
-## 8. Environments
-
-`.env.example` keys: `NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, MODAL_PROCESS_URL, WORKER_SECRET, PAYSTACK_SECRET_KEY, NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY, NEXT_PUBLIC_APP_URL, SENTRY_DSN, NEXT_PUBLIC_POSTHOG_KEY`.
-Worker Modal secrets: `SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, WORKER_SECRET`.
+Web: `MODAL_BASE_URL, WORKER_SECRET, NEXT_PUBLIC_APP_URL`. Worker (Modal secret): `WORKER_SECRET`.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { JobOptions, creditCost, isTerminal } from "./job";
+import { JobOptions, isTerminal } from "./job";
 
 describe("job schemas", () => {
   it("fills defaults", () => {
@@ -10,9 +10,6 @@ describe("job schemas", () => {
       stems: 2,
       quality: "standard",
     });
-  });
-  it("prices add-ons", () => {
-    expect(creditCost(JobOptions.parse({ split_lead: true, quality: "max" }))).toBe(3);
   });
   it("knows terminal states", () => {
     expect(isTerminal("done")).toBe(true);

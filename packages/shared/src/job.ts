@@ -42,11 +42,6 @@ export const ErrorCode = z.enum([
 ]);
 export type ErrorCode = z.infer<typeof ErrorCode>;
 
-/** Credit cost: 1 per song; lead/backing split and max quality are +1 each (docs/PRD.md §5). */
-export function creditCost(o: JobOptions): number {
-  return 1 + (o.split_lead ? 1 : 0) + (o.quality === "max" ? 1 : 0);
-}
-
 export const CreateJobRequest = z.object({
   inputPath: z.string().min(1),
   options: JobOptions,

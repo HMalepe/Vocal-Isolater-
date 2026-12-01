@@ -1,9 +1,4 @@
-# Phase 11 — Hardening
+# Phase 11 (revised) — Hardening
 
-- Sentry (web + worker) with release tagging; PostHog events from ARCHITECTURE.md §7 + funnel dashboard description.
-- Security pass: run through docs/QA_CHECKLIST.md Security section and fix everything; add CSP headers, check no service key in client bundle, dependency audit.
-- Performance: bundle analysis, lazy-load player & wavesurfer/engine, image optimisation, edge caching for marketing pages.
-- Resilience: worker idempotency (re-running a job id doesn't double-upload), stale job sweeper (jobs stuck >20 min → failed + refund).
-- Error copy review: every error_code maps to friendly UI text + next step.
-
-**Done when:** every item in docs/QA_CHECKLIST.md is checked off with evidence (test name, screenshot, or command output). Give me the filled checklist.
+Structured JSON logs with job_id (web + worker), worker timeouts, nightly 30-day cleanup of the Volume, offline/retry states in the UI, error boundary pages, a11y pass (keyboard, screen reader announcements on the player), Lighthouse a11y ≥ 95. No analytics or third-party services.
+**Done when:** docs/QA_CHECKLIST.md passes.
