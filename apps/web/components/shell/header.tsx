@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { LogOut, Menu, Settings, User } from "lucide-react";
+import { LogOut, Menu, User } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,6 +11,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { SignInSheet } from "@/components/auth/sign-in-sheet";
+import type { Viewer } from "@/lib/auth";
 import { CreditBadge } from "./credit-badge";
 import { Wordmark } from "./wordmark";
 
@@ -20,7 +22,7 @@ const NAV = [
   { href: "/pricing", label: "Pricing" },
 ];
 
-export function Header() {
+export function Header({ viewer }: { viewer: Viewer | null }) {
   return (
     <header className="glass sticky top-0 z-40 border-b border-border">
       <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-6 px-4 sm:px-6">
@@ -39,28 +41,39 @@ export function Header() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-3">
-          <CreditBadge />
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              aria-label="Account menu"
-              className="rounded-full focus-visible:outline-2"
-            >
-              <Avatar>
-                <AvatarFallback>HM</AvatarFallback>
-              </Avatar>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
-              <DropdownMenuItem render={<Link href="/account" />}>
-                <User /> Account
-              </DropdownMenuItem>
-              <DropdownMenuItem render={<Link href="/account" />}>
-                <Settings /> Settings
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <LogOut /> Sign out
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {viewer ? (
+            <>
+              <CreditBadge credits={viewer.credits} />
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  aria-label="Account menu"
+                  className="rounded-full focus-visible:outline-2"
+                >
+                  <Avatar>
+                    <AvatarFallback>{viewer.displayName.slice(0, 2).toUpperCase()}</AvatarFallback>
+                  </Avatar>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuItem render={<Link href="/account" />}>
+                    <User /> Account
+                  </DropdownMenuItem>
+                  <form action="/auth/signout" method="post">
+                    <DropdownMenuItem render={<button type="submit" className="w-full" />}>
+                      <LogOut /> Sign out
+                    </DropdownMenuItem>
+                  </form>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </>
+          ) : (
+            <SignInSheet
+              trigger={
+                <Button size="sm" variant="outline">
+                  Sign in
+                </Button>
+              }
+            />
+          )}
           <Sheet>
             <SheetTrigger
               render={

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { getViewer } from "@/lib/auth";
 import { Header } from "./header";
 
 const LEGAL = [
@@ -8,7 +9,8 @@ const LEGAL = [
   { href: "/legal/takedown", label: "Takedown" },
 ];
 
-export function AppShell({ children }: { children: ReactNode }) {
+export async function AppShell({ children }: { children: ReactNode }) {
+  const viewer = await getViewer();
   return (
     <div className="flex min-h-dvh flex-col">
       <a
@@ -17,7 +19,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         Skip to content
       </a>
-      <Header />
+      <Header viewer={viewer} />
       <main id="main" className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-8 sm:px-6">
         {children}
       </main>

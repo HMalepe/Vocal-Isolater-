@@ -30,3 +30,10 @@ jobs:
       - run: uv sync --python 3.11
       - run: make lint
       - run: make test
+
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y postgresql
+      - run: PGBIN=$(ls -d /usr/lib/postgresql/*/bin | tail -1) ./supabase/tests/run.sh

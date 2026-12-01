@@ -1,7 +1,6 @@
 import { Coins } from "lucide-react";
 
-/** Placeholder until credits are wired to Supabase (Phase 6/9). */
-export function CreditBadge({ credits = 3 }: { credits?: number }) {
+export function CreditBadge({ credits }: { credits?: number }) {
   return (
     <span
       className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-surface-1 px-3 text-sm"
