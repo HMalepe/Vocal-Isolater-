@@ -1,0 +1,47 @@
+# CLAUDE.md — Stemcraft
+
+## Product in one line
+
+Premium web app that isolates vocals (and other stems) from any song using state-of-the-art open models, with studio-grade polish, a pro A/B waveform player, and instant downloads.
+
+## Source of truth
+
+Read before any work: `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DESIGN_SYSTEM.md`, `docs/AUDIO_PIPELINE.md`. If a request conflicts with them, say so before writing code.
+
+## Stack (do not change without asking)
+
+- **Frontend:** Next.js 15 (App Router) + TypeScript (strict) + Tailwind CSS v4 + shadcn/ui + Framer Motion + wavesurfer.js v7. Deployed on Vercel.
+- **Backend GPU worker:** Python 3.11 on **Modal** (`modal` SDK), `audio-separator` library, ffmpeg. A10G GPU default.
+- **Data/Auth/Storage:** Supabase (Postgres + RLS, Auth with Google + magic link, Storage buckets, Realtime).
+- **Payments:** Paystack (ZAR) behind a `PaymentProvider` interface so Stripe can be added later.
+- **Validation:** zod (TS), pydantic (Python).
+- **Testing:** Vitest + Playwright (web), pytest (worker).
+- **Package manager:** pnpm.
+
+## Repo layout
+
+```
+/apps/web        Next.js app
+/apps/worker     Modal Python worker
+/packages/shared shared TS types + zod schemas (job, stem, preset)
+/supabase        migrations, seed, RLS policies
+/docs            specs (read-only unless asked)
+```
+
+## Non-negotiable quality bar
+
+- No placeholder UI, lorem ipsum, or TODOs left in shipped code. Every state designed: empty, loading, progress, success, error, offline.
+- Mobile-first; flawless at 375px and 1440px. Lighthouse ≥ 95 performance/accessibility on landing.
+- WCAG AA: keyboard navigable, focus rings, aria labels on all player controls, reduced-motion respected.
+- All secrets in env vars; never commit `.env*`. Provide `.env.example` for every app.
+- Every API input validated with zod/pydantic. Every Supabase table has RLS enabled.
+- Typed end to end: shared job/stem types in `packages/shared`.
+- Errors: user-friendly copy in UI, structured logs on server (job id in every log line).
+
+## Working style
+
+- Before coding a phase: summarise the plan in ≤10 bullets, list files to touch, then build.
+- After coding: run lint, typecheck, tests, and start the dev server. Report actual output, not assumptions.
+- Small commits with conventional messages (`feat:`, `fix:`, `chore:`).
+- When unsure about a library API, check its docs/installed source instead of guessing.
+- Prefer boring, proven solutions. No new dependencies without a one-line justification.

@@ -1,0 +1,15 @@
+# Supabase CLI project config (minimal; run `supabase init` to regenerate full defaults).
+project_id = "stemcraft"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+
+[db]
+port = 54322
+major_version = 15
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"

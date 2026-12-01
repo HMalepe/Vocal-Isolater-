@@ -1,0 +1,25 @@
+[project]
+name = "stemcraft-worker"
+version = "0.1.0"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+  "modal>=0.73",
+  "pydantic>=2.9",
+  "supabase>=2.10",
+  "fastapi[standard]>=0.115",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.3", "ruff>=0.8"]
+# Heavy ML deps: installed inside the Modal image; locally only for pipeline tests (uv sync --group ml)
+ml = ["audio-separator>=0.30", "librosa>=0.10"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
