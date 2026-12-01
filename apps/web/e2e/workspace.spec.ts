@@ -1,0 +1,196 @@
+import { expect, test, type Page, type Route } from "@playwright/test";
+import path from "node:path";
+
+const JOB = "a".repeat(32);
+const AUDIO = path.resolve(__dirname, "../../worker/tests/fixtures/clip10s.wav");
+const OPTIONS = { mode: "both", polish: "off", split_lead: false, stems: 2, quality: "standard" };
+
+const view = (over: Record<string, unknown> = {}) => ({
+  id: JOB,
+  filename: "clip10s.wav",
+  status: "queued",
+  progress: 0,
+  options: OPTIONS,
+  createdAt: 1,
+  bpm: null,
+  key: null,
+  errorCode: null,
+  errorMessage: null,
+  stems: [],
+  ...over,
+});
+
+/** Mock the Next API (worker is out of scope for UI e2e). `sequence` is consumed per GET. */
+async function mockApi(
+  page: Page,
+  sequence: Record<string, unknown>[],
+  captured: { body?: string } = {},
+) {
+  let i = 0;
+  await page.route("**/api/jobs", async (route: Route) => {
+    if (route.request().method() === "POST") {
+      captured.body = route.request().postData() ?? "";
+      return route.fulfill({ status: 202, json: { jobId: JOB } });
+    }
+    return route.fulfill({ json: { jobs: [] } });
+  });
+  await page.route(`**/api/jobs/${JOB}`, (route) => {
+    const next = sequence[Math.min(i++, sequence.length - 1)];
+    return route.fulfill({ json: next });
+  });
+}
+
+test("drop → options → progress → result", async ({ page }) => {
+  const captured: { body?: string } = {};
+  const done = view({
+    status: "done",
+    progress: 100,
+    bpm: 120,
+    key: "A minor",
+    stems: [
+      {
+        kind: "vocals",
+        format: "mp3",
+        file: "vocals.mp3",
+        durationS: 10,
+        url: `/api/jobs/${JOB}/stems/vocals.mp3`,
+        peaksUrl: `/api/jobs/${JOB}/peaks/vocals`,
+      },
+      {
+        kind: "instrumental",
+        format: "mp3",
+        file: "instrumental.mp3",
+        durationS: 10,
+        url: `/api/jobs/${JOB}/stems/instrumental.mp3`,
+        peaksUrl: `/api/jobs/${JOB}/peaks/instrumental`,
+      },
+    ],
+  });
+  await mockApi(
+    page,
+    [
+      view({ status: "separating", progress: 30 }),
+      view({ status: "polishing", progress: 60, options: { ...OPTIONS, polish: "light" } }),
+      done,
+    ],
+    captured,
+  );
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /Studio-grade/ })).toBeVisible();
+  await page.locator('input[type="file"]').setInputFiles(AUDIO);
+
+  await expect(page.getByTestId("file-card")).toContainText("clip10s.wav");
+  await expect(page.getByTestId("file-card")).toContainText("0:10");
+  await page.getByRole("radio", { name: "Light" }).click();
+  await page.getByRole("radio", { name: "Vocals", exact: true }).click();
+  await page.getByRole("switch", { name: "Lead / backing split" }).click();
+  await page.getByRole("button", { name: "Isolate" }).click();
+
+  expect(JSON.parse(JSON.stringify(captured.body ?? "")).length).toBeGreaterThan(100);
+  expect(captured.body).toContain('"polish":"light"');
+  expect(captured.body).toContain('"mode":"vocals"');
+  expect(captured.body).toContain('"split_lead":true');
+
+  await expect(page).toHaveURL(new RegExp(`/job/${JOB}$`));
+  await expect(page.getByRole("progressbar", { name: "Job progress" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Clean. Ready to download." })).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByRole("link", { name: "Download vocals MP3" })).toHaveAttribute(
+    "href",
+    `/api/jobs/${JOB}/stems/vocals.mp3`,
+  );
+});
+
+test("rejects non-audio files with friendly copy", async ({ page }) => {
+  await page.goto("/");
+  await page
+    .locator('input[type="file"]')
+    .setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hi") });
+  await expect(page.getByText(/MP3, WAV or FLAC/).first()).toBeVisible();
+  await expect(page.getByTestId("file-card")).toHaveCount(0);
+});
+
+test("max quality is disabled in multi-stem mode", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('input[type="file"]').setInputFiles(AUDIO);
+  await page.getByRole("radio", { name: /^6/ }).click();
+  await expect(page.getByRole("switch", { name: "Max quality" })).toBeDisabled();
+});
+
+test("refresh resumes progress; failure shows friendly error", async ({ page }) => {
+  await mockApi(page, [view({ status: "separating", progress: 40 })]);
+  await page.goto(`/job/${JOB}`);
+  await expect(page.getByText("Pulling the vocals…")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("40")).toBeVisible();
+
+  await page.unroute(`**/api/jobs/${JOB}`);
+  await page.route(`**/api/jobs/${JOB}`, (r) =>
+    r.fulfill({
+      json: view({
+        status: "failed",
+        errorCode: "INVALID_AUDIO",
+        errorMessage: "That file isn't audio we can read. Try MP3, WAV or FLAC.",
+      }),
+    }),
+  );
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "That one didn't work" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "New track" })).toBeVisible();
+});
+
+test("unknown job shows not-found", async ({ page }) => {
+  await page.route("**/api/jobs/*", (r) =>
+    r.fulfill({ status: 404, json: { error: "gone", code: "NOT_FOUND" } }),
+  );
+  await page.goto(`/job/${"b".repeat(32)}`);
+  await expect(page.getByRole("heading", { name: "Job not found" })).toBeVisible();
+});
+
+test("cancel returns home", async ({ page }) => {
+  await mockApi(page, [view({ status: "separating", progress: 20 })]);
+  await page.route(`**/api/jobs/${JOB}/cancel`, (r) => r.fulfill({ json: { status: "canceled" } }));
+  await page.goto(`/job/${JOB}`);
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page).toHaveURL("/");
+});
+
+test("no horizontal overflow", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('input[type="file"]').setInputFiles(AUDIO);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test.describe("library", () => {
+  test("empty state, then lists and deletes jobs", async ({ page }) => {
+    await page.route("**/api/jobs", (r) => r.fulfill({ json: { jobs: [] } }));
+    await page.goto("/library");
+    await expect(page.getByText("Nothing here yet.")).toBeVisible();
+
+    const jobs = [view({ status: "done", progress: 100, bpm: 120, key: "A minor" })];
+    await page.unroute("**/api/jobs");
+    await page.route("**/api/jobs", (r) => r.fulfill({ json: { jobs } }));
+    await page.route(`**/api/jobs/${JOB}`, (r) => r.fulfill({ status: 204, body: "" }));
+    await page.reload();
+    await expect(page.getByRole("link", { name: "Open clip10s.wav" })).toBeVisible();
+    await expect(page.getByText("120 BPM")).toBeVisible();
+    await page.getByRole("button", { name: "Delete clip10s.wav" }).click();
+    await expect(page.getByRole("link", { name: "Open clip10s.wav" })).toHaveCount(0);
+  });
+
+  test("shows a retryable error when the worker is down", async ({ page }) => {
+    await page.route("**/api/jobs", (r) =>
+      r.fulfill({
+        status: 503,
+        json: { error: "Can't reach the worker right now.", code: "WORKER_DOWN" },
+      }),
+    );
+    await page.goto("/library");
+    await expect(
+      page.getByRole("alert").filter({ hasText: "Can't reach the worker" }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+  });
+});

@@ -49,6 +49,7 @@ Mel-Roformer karaoke model (`mel_band_roformer_karaoke_aufr33_viperx_sdr_10.1956
 - `make eval` runs every preset, outputs a static HTML A/B page for listening tests + timings CSV.
 
 ## Verified at build time (audio-separator 0.49.1)
+
 All filenames above exist in `--list_models`. Demucs entries must be passed as `htdemucs_ft.yaml` / `htdemucs_6s.yaml`.
 Real output labels (`name_(Label)_model.wav`): BS-Roformer and the karaoke model → `Vocals`, `Instrumental`; Mel-Roformer vocals → `vocals`, `other`; Demucs → `Vocals/Drums/Bass/Other(/Guitar/Piano)`; DeEcho-DeReverb → `No Reverb`, `Reverb`;
 DeNoise-Lite → `No Noise`, `Noise`. Mapping lives in `apps/worker/pipeline/models.py` and is asserted by `tests/test_model_mapping.py` (slow).

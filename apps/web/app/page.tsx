@@ -1,9 +1,10 @@
 import { AppShell } from "@/components/shell/app-shell";
+import { Workspace } from "@/components/workspace/workspace";
 
 export default function Home() {
   return (
     <AppShell>
-      <h1 className="text-4xl font-semibold">Stemcraft</h1>
+      <Workspace />
     </AppShell>
   );
 }

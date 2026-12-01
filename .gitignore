@@ -24,3 +24,5 @@ supabase/.branches/
 supabase/.temp/
 eval/clips/*
 !eval/clips/.gitkeep
+test-results/
+playwright-report/

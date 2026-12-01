@@ -14,6 +14,7 @@ No database, no auth provider, no object-storage service.
 - **apps/worker (Modal):** FastAPI app via `@modal.asgi_app`. A10G function `process_job` (`min_containers=0`, timeout 900). Models cached on a Volume so cold starts don't re-download.
 
 ## Worker API
+
 Every request carries `x-timestamp` (unix seconds, ±5 min) and `x-signature = hex(HMAC_SHA256(WORKER_SECRET, "{timestamp}\n{METHOD}\n{path}"))`, where `path` excludes the query string. The body is not signed so uploads can stream (see `apps/worker/service/security.py`).
 
 | Method | Route                     | Purpose                                                                        |
