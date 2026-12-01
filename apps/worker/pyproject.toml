@@ -15,7 +15,7 @@ dev = ["pytest>=8.3", "ruff>=0.8"]
 ml = ["audio-separator>=0.30", "librosa>=0.10"]
 
 [tool.ruff]
-line-length = 100
+line-length = 120
 target-version = "py311"
 
 [tool.ruff.lint]
@@ -23,3 +23,8 @@ select = ["E", "F", "I", "B", "UP"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["slow: runs real separation models (downloads weights); deselected by default"]
+addopts = "-m 'not slow'"
+
+[tool.ruff.lint.per-file-ignores]
+"eval/*" = ["E501"]

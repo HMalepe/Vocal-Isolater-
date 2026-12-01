@@ -22,3 +22,5 @@ apps/worker/eval/out/
 # supabase local
 supabase/.branches/
 supabase/.temp/
+eval/clips/*
+!eval/clips/.gitkeep

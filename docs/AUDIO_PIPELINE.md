@@ -47,3 +47,9 @@ Mel-Roformer karaoke model (`mel_band_roformer_karaoke_aufr33_viperx_sdr_10.1956
 
 - Folder `worker/eval/` with 8 reference clips (ballad w/ reverb, trap w/ heavy 808, rock w/ distorted guitars, amapiano log-drum, gospel choir, acoustic, live recording, rap w/ ad-libs). Use only audio you own/licensed.
 - `make eval` runs every preset, outputs a static HTML A/B page for listening tests + timings CSV.
+
+## Verified at build time (audio-separator 0.49.1)
+All filenames above exist in `--list_models`. Demucs entries must be passed as `htdemucs_ft.yaml` / `htdemucs_6s.yaml`.
+Real output labels (`name_(Label)_model.wav`): BS-Roformer / Mel-Roformer → `Vocals`, `Instrumental`; DeEcho-DeReverb → `No Reverb`, `Reverb`;
+DeNoise-Lite → `No Noise`, `Noise`. Mapping lives in `apps/worker/pipeline/models.py` and is asserted by `tests/test_model_mapping.py` (slow).
+Newer de-reverb / karaoke checkpoints exist (e.g. `dereverb_mel_band_roformer_anvuew_sdr_19.1729.ckpt`); evaluate them with `make eval` before swapping the registry entry.
