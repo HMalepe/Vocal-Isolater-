@@ -26,6 +26,7 @@ select = ["E", "F", "I", "B", "UP"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 markers = ["slow: runs real separation models (downloads weights); deselected by default"]
 addopts = "-m 'not slow'"
 
