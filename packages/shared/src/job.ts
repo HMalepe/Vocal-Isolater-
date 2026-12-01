@@ -42,19 +42,6 @@ export const ErrorCode = z.enum([
 ]);
 export type ErrorCode = z.infer<typeof ErrorCode>;
 
-export const CreateJobRequest = z.object({
-  inputPath: z.string().min(1),
-  options: JobOptions,
-});
-export type CreateJobRequest = z.infer<typeof CreateJobRequest>;
-
-export const SignUploadRequest = z.object({
-  filename: z.string().min(1).max(255),
-  size: z
-    .number()
-    .int()
-    .positive()
-    .max(100 * 1024 * 1024),
-  mime: z.string().min(1),
-});
-export type SignUploadRequest = z.infer<typeof SignUploadRequest>;
+export const JOB_ID_RE = /^[0-9a-f]{32}$/;
+export const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
+export const ALLOWED_AUDIO_EXT = [".mp3", ".wav", ".flac", ".m4a", ".ogg"] as const;

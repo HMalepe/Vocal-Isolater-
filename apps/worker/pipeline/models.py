@@ -18,7 +18,8 @@ VOCALS_2STEM = ModelSpec(
 )
 VOCALS_MEL = ModelSpec(
     "vocals_mel_band_roformer.ckpt",
-    {"vocals": "vocals", "instrumental": "instrumental"},
+    # verified on a real run: this model labels the non-vocal stem "other", not "Instrumental"
+    {"vocals": "vocals", "other": "instrumental"},
 )
 DEMUCS_4 = ModelSpec(
     "htdemucs_ft.yaml",
