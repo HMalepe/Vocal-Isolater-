@@ -28,7 +28,7 @@ function Notice({
       className="mx-auto max-w-xl space-y-4 rounded-3xl border border-border bg-surface-1 p-8 text-center"
     >
       <AlertTriangle className="mx-auto size-8 text-danger" aria-hidden />
-      <h2 className="text-xl font-semibold">{title}</h2>
+      <h1 className="text-xl font-semibold">{title}</h1>
       <p className="text-text-dim">{body}</p>
       {action}
     </div>

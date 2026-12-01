@@ -105,16 +105,16 @@ export function Library() {
               key={j.id}
               className="group relative rounded-2xl border border-border bg-surface-1 p-4 transition-colors hover:border-stem-vocals/50"
             >
-              <Link
-                href={`/job/${j.id}`}
-                className="block space-y-3 rounded-lg"
-                aria-label={`Open ${j.filename}`}
-              >
-                <div className="flex items-start justify-between gap-2 pr-8">
-                  <p className="truncate font-medium" title={j.filename}>
+              <div className="space-y-3">
+                <p className="truncate pr-8 font-medium" title={j.filename}>
+                  {/* stretched link: the whole card is clickable, but the link's name is just the filename */}
+                  <Link
+                    href={`/job/${j.id}`}
+                    className="rounded after:absolute after:inset-0 after:rounded-2xl"
+                  >
                     {j.filename}
-                  </p>
-                </div>
+                  </Link>
+                </p>
                 <p className="text-xs text-text-dim">
                   <time dateTime={new Date(j.createdAt * 1000).toISOString()}>
                     {new Date(j.createdAt * 1000).toLocaleString(undefined, {
@@ -138,11 +138,11 @@ export function Library() {
                     </Badge>
                   ))}
                 </div>
-              </Link>
+              </div>
               <Button
                 variant="ghost"
                 size="icon-sm"
-                className="absolute right-3 top-3"
+                className="absolute right-3 top-3 z-10"
                 aria-label={`Delete ${j.filename}`}
                 onClick={() => remove(j.id)}
               >

@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import stages
-from .errors import PipelineError
+from .errors import PipelineError, StageTimeout
 from .options import JobOptions
 from .progress import ProgressTracker
 
@@ -49,13 +49,19 @@ def run_pipeline(
     options: JobOptions,
     on_progress: Callable[[str, int], None] = lambda status, pct: None,
     job_id: str = "-",
+    budget_s: float = 840.0,
+    clock: Callable[[], float] = time.monotonic,
 ) -> PipelineResult:
     workdir.mkdir(parents=True, exist_ok=True)
     stage_list = plan(options)
     tracker = ProgressTracker(stage_list, on_progress)
     timings: dict[str, float] = {}
 
+    started = clock()
+
     def timed(name: str, fn, *a):
+        if clock() - started > budget_s:  # Modal kills the function at 900s; fail cleanly before that
+            raise StageTimeout(f"stopped before '{name}': over the {budget_s:.0f}s time budget", stage=name)
         tracker.begin(name)
         t0 = time.perf_counter()
         try:

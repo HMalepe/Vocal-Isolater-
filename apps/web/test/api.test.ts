@@ -231,3 +231,45 @@ describe("file proxy", () => {
     expect(w.calls[0]?.search).toBe("?format=wav");
   });
 });
+
+describe("structured logging", () => {
+  it("logs one JSON line per request with job_id and never the secret or URL", async () => {
+    const w = installFakeWorker(() => json(workerJob()));
+    restore = w.restore;
+    const lines: string[] = [];
+    const orig = console.log;
+    console.log = (l: string) => lines.push(l);
+    try {
+      await getJob(new Request("http://x"), ctx({ id: JOB }));
+    } finally {
+      console.log = orig;
+    }
+    expect(lines).toHaveLength(1);
+    const rec = JSON.parse(lines[0]!);
+    expect(rec).toMatchObject({
+      level: "info",
+      service: "web",
+      event: "api",
+      route: "GET /api/jobs/:id",
+      status: 200,
+      job_id: JOB,
+    });
+    expect(typeof rec.ms).toBe("number");
+    expect(lines[0]).not.toContain(SECRET);
+    expect(lines[0]).not.toContain("modal.run");
+  });
+  it("logs worker failures at error level", async () => {
+    const original = globalThis.fetch;
+    globalThis.fetch = (() => Promise.reject(new TypeError("down"))) as typeof fetch;
+    restore = () => (globalThis.fetch = original);
+    const lines: string[] = [];
+    const orig = console.error;
+    console.error = (l: string) => lines.push(l);
+    try {
+      await getJob(new Request("http://x"), ctx({ id: JOB }));
+    } finally {
+      console.error = orig;
+    }
+    expect(JSON.parse(lines[0]!)).toMatchObject({ level: "error", status: 503 });
+  });
+});

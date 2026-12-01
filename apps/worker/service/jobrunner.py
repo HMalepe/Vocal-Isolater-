@@ -28,7 +28,7 @@ class ThrottledStatus:
         if not terminal and self.clock() - self._last < 1.0:
             return
         self._last = self.clock()
-        self.backend.set(self.job_id, {**self.extra, "status": status, "progress": progress})
+        self.backend.set(self.job_id, {**self.extra, "status": status, "progress": progress, "updated_at": time.time()})
 
 
 def run_job(
@@ -67,7 +67,7 @@ def run_job(
             ],
         )
         store.write_meta(job_id, meta)
-        status.set(job_id, {**extra, "status": "done", "progress": 100})
+        status.set(job_id, {**extra, "status": "done", "progress": 100, "updated_at": time.time()})
         log.info(json.dumps({"job_id": job_id, "event": "done", "seconds": round(time.time() - t0, 1)}))
     except PipelineError as e:
         _fail(store, status, job_id, meta, extra, e.code, e.user_message)
@@ -89,6 +89,7 @@ def _fail(
         {
             **extra,
             "status": "failed",
+            "updated_at": time.time(),
             "progress": meta.get("progress", 0),
             "error_code": code,
             "error_message": message,

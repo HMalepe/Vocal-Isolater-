@@ -1,6 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { JOB_ID_RE } from "@stemcraft/shared";
+import { log } from "./log";
 import { WorkerUnavailable } from "./worker";
 
 export function jsonError(status: number, error: string, code?: string) {
@@ -41,14 +42,32 @@ export function unavailable() {
   );
 }
 
-export async function guard<T>(fn: () => Promise<T>): Promise<T | NextResponse> {
+export async function guard(
+  fn: () => Promise<Response>,
+  ctx: { route: string; jobId?: string } = { route: "unknown" },
+): Promise<Response> {
+  const t0 = performance.now();
+  const done = (res: Response) => {
+    const ms = Math.round(performance.now() - t0);
+    const level = res.status >= 500 ? "error" : res.status >= 400 ? "warn" : "info";
+    log(level, "api", {
+      route: ctx.route,
+      status: res.status,
+      ms,
+      ...(ctx.jobId ? { job_id: ctx.jobId } : {}),
+    });
+    return res;
+  };
   try {
-    return await fn();
+    return done(await fn());
   } catch (e) {
-    if (e instanceof WorkerUnavailable) return unavailable();
+    const fields = { route: ctx.route, ...(ctx.jobId ? { job_id: ctx.jobId } : {}) };
+    if (e instanceof WorkerUnavailable) return done(unavailable());
     if (e instanceof Error && e.message.startsWith("Worker not configured")) {
-      return jsonError(500, e.message, "NOT_CONFIGURED");
+      log("error", "not_configured", fields);
+      return done(jsonError(500, e.message, "NOT_CONFIGURED"));
     }
+    log("error", "api_crash", { ...fields, error: e instanceof Error ? e.name : "unknown" });
     return jsonError(500, "Something went wrong on our side.", "INTERNAL");
   }
 }

@@ -177,10 +177,10 @@ test.describe("library", () => {
     await page.route("**/api/jobs", (r) => r.fulfill({ json: { jobs } }));
     await page.route(`**/api/jobs/${JOB}`, (r) => r.fulfill({ status: 204, body: "" }));
     await page.reload();
-    await expect(page.getByRole("link", { name: "Open clip10s.wav" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "clip10s.wav" })).toBeVisible();
     await expect(page.getByText("120 BPM")).toBeVisible();
     await page.getByRole("button", { name: "Delete clip10s.wav" }).click();
-    await expect(page.getByRole("link", { name: "Open clip10s.wav" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "clip10s.wav" })).toHaveCount(0);
   });
 
   test("shows a retryable error when the worker is down", async ({ page }) => {

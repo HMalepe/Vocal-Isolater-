@@ -10,5 +10,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const format = new URL(request.url).searchParams.get("format") ?? "mp3";
   if (format !== "mp3" && format !== "wav")
     return jsonError(422, "format must be mp3 or wav.", "INVALID");
-  return guard(() => proxyFile(`/jobs/${id}/zip`, request, `?format=${format}`));
+  return guard(() => proxyFile(`/jobs/${id}/zip`, request, `?format=${format}`), {
+    route: "GET /api/jobs/:id/zip",
+    jobId: id,
+  });
 }

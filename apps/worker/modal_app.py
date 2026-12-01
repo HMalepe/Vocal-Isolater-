@@ -81,8 +81,10 @@ def setup() -> None:
 )
 def process_job(job_id: str) -> None:
     from service.jobrunner import run_job
+    from service.logging_setup import configure
     from service.store import JobStore
 
+    configure()
     data_vol.reload()
     run_job(JobStore(__import__("pathlib").Path(DATA) / "jobs"), _DictStatus(), job_id, commit=data_vol.commit)
 
@@ -95,7 +97,10 @@ def web():
     from pathlib import Path
 
     from service.api import Deps, create_app
+    from service.logging_setup import configure
     from service.store import JobStore
+
+    configure()
 
     def spawn(job_id: str) -> str:
         return process_job.spawn(job_id).object_id

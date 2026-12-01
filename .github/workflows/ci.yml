@@ -18,6 +18,14 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm --filter @stemcraft/web build
+        env:
+          WORKER_SECRET: ci-secret-0123456789abcdef
+          MODAL_BASE_URL: https://ci.invalid
+      - run: pnpm --filter @stemcraft/web check:bundle
+        env:
+          WORKER_SECRET: ci-secret-0123456789abcdef
+          MODAL_BASE_URL: https://ci.invalid
       - run: pnpm --filter @stemcraft/web exec playwright install --with-deps chromium
       - run: pnpm --filter @stemcraft/web e2e
 

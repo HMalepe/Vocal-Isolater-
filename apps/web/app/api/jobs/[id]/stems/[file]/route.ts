@@ -13,5 +13,8 @@ export async function GET(
   const { id, file } = await params;
   if (!validJobId(id) || !STEM_FILE.test(file))
     return jsonError(404, "File not found.", "NOT_FOUND");
-  return guard(() => proxyFile(`/jobs/${id}/stems/${file}`, request));
+  return guard(() => proxyFile(`/jobs/${id}/stems/${file}`, request), {
+    route: "GET /api/jobs/:id/stems/:file",
+    jobId: id,
+  });
 }

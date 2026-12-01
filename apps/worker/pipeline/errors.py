@@ -35,3 +35,7 @@ class ModelError(PipelineError):
 
 class StageTimeout(PipelineError):
     code = "TIMEOUT"
+
+    @property
+    def user_message(self) -> str:
+        return "This track took too long to process and was stopped. Try a shorter track or lighter options."

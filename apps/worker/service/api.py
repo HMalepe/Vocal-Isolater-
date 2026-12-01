@@ -23,6 +23,12 @@ from pipeline.options import JobOptions
 from .security import verify
 from .store import KIND_RE, STEM_FILE_RE, JobStore, StatusBackend
 
+# A live job rewrites its status at least every stage; the Modal function timeout is 15 min, so
+# anything silent for longer is dead (container killed / crashed) and must not stay 'processing'.
+STALE_ACTIVE_S = 20 * 60
+STALE_QUEUED_S = 30 * 60
+STALE_MESSAGE = "This job took too long and was stopped. Try again, or try a shorter track."
+
 MAX_UPLOAD_BYTES = 100 * 1024 * 1024
 ALLOWED_EXT = {".mp3", ".wav", ".flac", ".m4a", ".ogg"}
 CHUNK = 1024 * 1024
@@ -37,6 +43,7 @@ class Deps:
     cancel: Callable[[str], None]
     refresh: Callable[[], None] = lambda: None
     commit: Callable[[], None] = lambda: None
+    now: Callable[[], float] = time.time
 
 
 def create_app(deps: Deps) -> FastAPI:
@@ -67,6 +74,16 @@ def create_app(deps: Deps) -> FastAPI:
             **{k: v for k, v in live.items() if k in ("status", "progress", "error_code", "error_message")},
         }
         merged["status"] = status
+        if status not in ("done", "failed", "canceled"):
+            last = live.get("updated_at") or meta.get("started_at") or meta["created_at"]
+            limit = STALE_QUEUED_S if status == "queued" else STALE_ACTIVE_S
+            if deps.now() - last > limit:
+                merged.update(status="failed", error_code="TIMEOUT", error_message=STALE_MESSAGE)
+                meta.update(status="failed", error_code="TIMEOUT", error_message=STALE_MESSAGE, finished_at=deps.now())
+                deps.store.write_meta(job_id, meta)
+                deps.status.set(
+                    job_id, {**live, "status": "failed", "error_code": "TIMEOUT", "error_message": STALE_MESSAGE}
+                )
         stems = [
             {**s, "url": f"/jobs/{job_id}/stems/{s['file']}", "peaks_url": f"/jobs/{job_id}/peaks/{s['kind']}"}
             for s in meta.get("stems", [])
@@ -113,9 +130,9 @@ def create_app(deps: Deps) -> FastAPI:
         }
         deps.store.write_meta(job_id, meta)
         deps.commit()
-        deps.status.set(job_id, {"status": "queued", "progress": 0})
+        deps.status.set(job_id, {"status": "queued", "progress": 0, "updated_at": deps.now()})
         call_id = deps.spawn(job_id)
-        deps.status.set(job_id, {"status": "queued", "progress": 0, "call_id": call_id})
+        deps.status.set(job_id, {"status": "queued", "progress": 0, "call_id": call_id, "updated_at": deps.now()})
         return {"jobId": job_id}
 
     @app.get("/jobs", dependencies=guard)

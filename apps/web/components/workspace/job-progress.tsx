@@ -41,9 +41,9 @@ export function JobProgress({
     >
       <div className="flex items-end justify-between gap-4">
         <div>
-          <h2 id="progress-title" className="text-xl font-semibold">
+          <h1 id="progress-title" className="text-xl font-semibold">
             {job.status === "queued" ? "Waiting for a GPU…" : (active?.active ?? "Working…")}
-          </h2>
+          </h1>
           <p className="truncate text-sm text-text-dim" title={job.filename}>
             {job.filename}
           </p>
