@@ -1,3 +1,9 @@
+import { AppShell } from "@/components/shell/app-shell";
+
 export default function Home() {
-  return <main className="min-h-screen" />;
+  return (
+    <AppShell>
+      <h1 className="text-4xl font-semibold">Stemcraft</h1>
+    </AppShell>
+  );
 }
