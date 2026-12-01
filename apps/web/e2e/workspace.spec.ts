@@ -25,16 +25,28 @@ const view = (over: Record<string, unknown> = {}) => ({
 async function mockApi(
   page: Page,
   sequence: Record<string, unknown>[],
-  captured: { body?: string } = {},
+  captured: { body?: string; signature?: string } = {},
 ) {
   let i = 0;
-  await page.route("**/api/jobs", async (route: Route) => {
-    if (route.request().method() === "POST") {
-      captured.body = route.request().postData() ?? "";
-      return route.fulfill({ status: 202, json: { jobId: JOB } });
-    }
-    return route.fulfill({ json: { jobs: [] } });
+  // uploads are signed by Next, then sent straight to the worker (mocked at worker.test)
+  await page.route("**/api/uploads/sign", (route) =>
+    route.fulfill({
+      json: {
+        url: "http://worker.test/jobs",
+        headers: { "x-timestamp": "1", "x-signature": "sig" },
+      },
+    }),
+  );
+  await page.route("http://worker.test/**", async (route: Route) => {
+    captured.body = route.request().postData() ?? "";
+    captured.signature = route.request().headers()["x-signature"];
+    return route.fulfill({
+      status: 202,
+      json: { jobId: JOB },
+      headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" },
+    });
   });
+  await page.route("**/api/jobs", (route: Route) => route.fulfill({ json: { jobs: [] } }));
   await page.route(`**/api/jobs/${JOB}`, (route) => {
     const next = sequence[Math.min(i++, sequence.length - 1)];
     return route.fulfill({ json: next });
@@ -42,7 +54,7 @@ async function mockApi(
 }
 
 test("drop → options → progress → result", async ({ page }) => {
-  const captured: { body?: string } = {};
+  const captured: { body?: string; signature?: string } = {};
   const done = view({
     status: "done",
     progress: 100,
@@ -88,12 +100,14 @@ test("drop → options → progress → result", async ({ page }) => {
   await page.getByRole("switch", { name: "Lead / backing split" }).click();
   await page.getByRole("button", { name: "Isolate" }).click();
 
-  expect(JSON.parse(JSON.stringify(captured.body ?? "")).length).toBeGreaterThan(100);
+  await expect(page).toHaveURL(new RegExp(`/job/${JOB}$`));
+  // the upload went straight to the worker, so it has been captured by the time we navigate
+  expect((captured.body ?? "").length).toBeGreaterThan(100);
+  expect(captured.signature).toBe("sig"); // sent directly to the worker with the server-issued signature
   expect(captured.body).toContain('"polish":"light"');
   expect(captured.body).toContain('"mode":"vocals"');
   expect(captured.body).toContain('"split_lead":true');
 
-  await expect(page).toHaveURL(new RegExp(`/job/${JOB}$`));
   await expect(page.getByRole("progressbar", { name: "Job progress" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Clean. Ready to download." })).toBeVisible({
     timeout: 15_000,

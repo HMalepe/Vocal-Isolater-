@@ -3,6 +3,7 @@ import { proxyFile } from "@/lib/server/proxy-file";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60; // large stems and zips stream through this route
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

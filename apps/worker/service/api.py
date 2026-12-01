@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import ValidationError
 from starlette.background import BackgroundTask
@@ -44,10 +45,22 @@ class Deps:
     refresh: Callable[[], None] = lambda: None
     commit: Callable[[], None] = lambda: None
     now: Callable[[], float] = time.time
+    # Browser origins allowed to call the worker directly (uploads bypass Vercel's 4.5 MB body limit).
+    allowed_origins: tuple[str, ...] = ()
 
 
 def create_app(deps: Deps) -> FastAPI:
     app = FastAPI(title="Stemcraft worker", docs_url=None, redoc_url=None, openapi_url=None)
+
+    if deps.allowed_origins:
+        # Only the signed POST /jobs is meant for browsers; everything else stays server-to-server.
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=list(deps.allowed_origins),
+            allow_methods=["POST", "OPTIONS"],
+            allow_headers=["x-timestamp", "x-signature", "content-type"],
+            max_age=600,
+        )
 
     async def auth(request: Request) -> None:
         ok = verify(

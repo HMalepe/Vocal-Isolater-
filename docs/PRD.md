@@ -21,7 +21,7 @@ A personal, single-user web tool that isolates vocals and instrumentals (and opt
 
 ## 3. Access control (no sign-in)
 
-The Next.js server holds `WORKER_SECRET`; browsers never talk to the GPU worker directly. If the site is public on the internet, anyone could spend your GPU money, so deploy it behind **Vercel Deployment Protection / password protection** or keep it local (`pnpm dev`). This is configuration, not an in-app login.
+The Next.js server holds `WORKER_SECRET`; browsers never talk to the GPU worker directly. If the site is public on the internet, anyone could spend your GPU money, so set **`SITE_PASSWORD`** (a browser Basic-auth prompt on the whole site; works on any Vercel plan — Vercel's own password protection is a paid feature) or keep it local (`pnpm dev`). This is a shared password, not an account system.
 
 ## 4. Success
 

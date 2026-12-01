@@ -27,7 +27,7 @@ Every request carries `x-timestamp` (unix seconds, ±5 min) and `x-signature = h
 | GET    | `/jobs/{id}/zip`          | stream ZIP of stems                                                            |
 | DELETE | `/jobs/{id}`              | delete a job's files                                                           |
 
-Next.js routes mirror these (`/api/jobs…`) and add the signature. Large uploads go browser → Next.js route → worker (stream, never buffered fully); limit 100 MB.
+Next.js routes mirror these (`/api/jobs…`) and add the signature. Uploads go **browser → worker directly**: `POST /api/uploads/sign` returns the worker URL plus freshly signed headers for one `POST /jobs` (Vercel rejects bodies > 4.5 MB, so uploads can't pass through a Next route). The worker enforces the 100 MB / type / options limits and allows the web origin via CORS (`ALLOWED_ORIGINS`). Everything else (status, stems, zip, cancel, delete) is proxied by Next.js routes that sign server-side.
 
 ## Job lifecycle
 
@@ -41,7 +41,7 @@ Next.js routes mirror these (`/api/jobs…`) and add the signature. Large upload
 
 - Worker endpoints reject unsigned/incorrect signatures; Next.js is the only caller.
 - ffprobe + magic-byte check before processing; MIME + size limits at the route.
-- Protect the deployed site (Vercel password/Deployment Protection) — see PRD §3.
+- Protect the deployed site with `SITE_PASSWORD` (HTTP Basic gate in `middleware.ts`) or keep it local — see PRD §3.
 
 ## Observability
 
@@ -49,4 +49,4 @@ Structured JSON logs with `job_id` on every line (worker + API). No third-party 
 
 ## Env
 
-Web: `MODAL_BASE_URL, WORKER_SECRET, NEXT_PUBLIC_APP_URL`. Worker (Modal secret): `WORKER_SECRET`.
+Web: `MODAL_BASE_URL, WORKER_SECRET`, optional `SITE_PASSWORD`. Worker (Modal secret): `WORKER_SECRET, ALLOWED_ORIGINS`.

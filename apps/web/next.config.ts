@@ -2,6 +2,15 @@ import type { NextConfig } from "next";
 
 const isProd = process.env.NODE_ENV === "production";
 
+// The browser uploads directly to the worker (see app/api/uploads/sign), so its origin must be allowed.
+const workerOrigin = (() => {
+  try {
+    return process.env.MODAL_BASE_URL ? new URL(process.env.MODAL_BASE_URL).origin : "";
+  } catch {
+    return "";
+  }
+})();
+
 // Same-origin app: all audio/peaks/API calls go through our own routes, so the CSP can be tight.
 // Next.js needs inline scripts/styles for hydration; dev additionally needs eval for HMR.
 const csp = [
@@ -11,7 +20,7 @@ const csp = [
   "img-src 'self' data: blob:",
   "media-src 'self' blob:",
   "font-src 'self' data:",
-  "connect-src 'self'",
+  `connect-src 'self'${workerOrigin ? ` ${workerOrigin}` : ""}`,
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

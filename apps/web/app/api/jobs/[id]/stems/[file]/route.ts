@@ -3,6 +3,7 @@ import { proxyFile } from "@/lib/server/proxy-file";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60; // large stems and zips stream through this route
 
 const STEM_FILE = /^[a-z_]+\.(wav|mp3)$/;
 

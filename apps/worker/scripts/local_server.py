@@ -84,7 +84,18 @@ def main() -> None:
         ).start()
         return f"local-{uuid.uuid4().hex[:8]}"
 
-    app = create_app(Deps(os.environ["WORKER_SECRET"], store, status, spawn=spawn, cancel=lambda _id: None))
+    app = create_app(
+        Deps(
+            os.environ["WORKER_SECRET"],
+            store,
+            status,
+            spawn=spawn,
+            cancel=lambda _id: None,
+            allowed_origins=tuple(
+                os.environ.get("ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:3100").split(",")
+            ),
+        )
+    )
     uvicorn.run(app, host="127.0.0.1", port=a.port, log_level="warning")
 
 

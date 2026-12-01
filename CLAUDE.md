@@ -10,7 +10,7 @@ Read before any work: `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DESIGN_SYSTEM
 
 ## Stack (do not change without asking)
 
-- **Frontend:** Next.js 15 (App Router) + TypeScript (strict) + Tailwind CSS v4 + shadcn/ui + Framer Motion + wavesurfer.js v7. Deployed on Vercel.
+- **Frontend:** Next.js 15 (App Router) + TypeScript (strict) + Tailwind CSS v4 + shadcn/ui + Framer Motion. The waveform player is a custom Web Audio engine + canvas (`apps/web/lib/audio`, `components/player`), not wavesurfer.js: one shared AudioContext clock is needed for drift-free lanes. Deployed on Vercel.
 - **Backend GPU worker:** Python 3.11 on **Modal** (`modal` SDK), `audio-separator` library, ffmpeg. A10G GPU default.
 - **State/Storage:** none beyond Modal: `modal.Volume` holds uploads + stems, `modal.Dict` holds job progress. **No database, no accounts, no sign-in, no credits, no payments** — this is a single-owner personal tool.
 - **Validation:** zod (TS), pydantic (Python).

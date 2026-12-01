@@ -205,3 +205,46 @@ def test_status_writes_throttled_to_one_per_second() -> None:
         t("separating", i)
     t("done", 100)  # terminal always written
     assert writes == [0, 3, 5, 100]
+
+
+# --- CORS for direct browser uploads ---
+def cors_client(tmp_path: Path, origins: tuple[str, ...]) -> TestClient:
+    return TestClient(
+        create_app(
+            Deps(
+                SECRET,
+                JobStore(tmp_path / "j"),
+                MemoryStatus(),
+                spawn=lambda j: "fc",
+                cancel=lambda c: None,
+                allowed_origins=origins,
+            )
+        )
+    )
+
+
+def test_preflight_allowed_only_for_configured_origin(tmp_path: Path) -> None:
+    c = cors_client(tmp_path, ("https://stems.example.com",))
+    ok = c.options(
+        "/jobs",
+        headers={
+            "origin": "https://stems.example.com",
+            "access-control-request-method": "POST",
+            "access-control-request-headers": "x-signature,x-timestamp",
+        },
+    )
+    assert ok.status_code == 200 and ok.headers["access-control-allow-origin"] == "https://stems.example.com"
+    bad = c.options("/jobs", headers={"origin": "https://evil.example", "access-control-request-method": "POST"})
+    assert "access-control-allow-origin" not in bad.headers
+
+
+def test_cors_does_not_bypass_signature(tmp_path: Path) -> None:
+    c = cors_client(tmp_path, ("https://stems.example.com",))
+    r = c.post("/jobs", headers={"origin": "https://stems.example.com"}, files={"file": ("a.mp3", io.BytesIO(b"x"))})
+    assert r.status_code == 401
+
+
+def test_cors_disabled_by_default(tmp_path: Path) -> None:
+    c = cors_client(tmp_path, ())
+    r = c.options("/jobs", headers={"origin": "https://x.example", "access-control-request-method": "POST"})
+    assert "access-control-allow-origin" not in r.headers

@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { resetEnvCacheForTests } from "@/lib/server/env";
 import { signHeaders } from "@/lib/server/worker";
 import { GET as getJob, DELETE as deleteJob } from "@/app/api/jobs/[id]/route";
-import { GET as listJobs, POST as createJob } from "@/app/api/jobs/route";
+import { GET as listJobs } from "@/app/api/jobs/route";
+import { POST as signUpload } from "@/app/api/uploads/sign/route";
+import { uploadErrorMessage } from "@/lib/client/upload-errors";
 import { POST as cancelJob } from "@/app/api/jobs/[id]/cancel/route";
 import { GET as getStem } from "@/app/api/jobs/[id]/stems/[file]/route";
 import { GET as getZip } from "@/app/api/jobs/[id]/zip/route";
@@ -92,66 +94,58 @@ describe("GET /api/jobs/:id", () => {
   });
 });
 
-describe("POST /api/jobs", () => {
-  const form = () => {
-    const f = new FormData();
-    f.set("file", new File([new Uint8Array(100)], "song.mp3", { type: "audio/mpeg" }));
-    f.set("options", JSON.stringify({ polish: "light" }));
-    return f;
-  };
-  const upload = async (over: Record<string, string> = {}) => {
-    const req = new Request("http://x/api/jobs", { method: "POST", body: form() });
-    const bytes = new Uint8Array(await req.clone().arrayBuffer());
-    return new Request("http://x/api/jobs", {
-      method: "POST",
-      body: bytes,
-      headers: {
-        "content-type": req.headers.get("content-type")!,
-        "content-length": String(bytes.length),
-        ...over,
-      },
-    });
-  };
-
-  it("forwards the multipart body to the worker and returns 202 {jobId}", async () => {
-    const w = installFakeWorker(() => json({ jobId: JOB }, 202));
-    restore = w.restore;
-    const res = await createJob(await upload());
-    expect(res.status).toBe(202);
-    expect(await res.json()).toEqual({ jobId: JOB });
-    expect(w.calls[0]).toMatchObject({ method: "POST", path: "/jobs" });
-    expect(w.calls[0]?.headers.get("content-type")).toMatch(/^multipart\/form-data; boundary=/);
-  });
-
-  it("rejects non-multipart, oversize and length-less uploads before contacting the worker", async () => {
-    const w = installFakeWorker(() => json({ jobId: JOB }, 202));
-    restore = w.restore;
-    const bad = await createJob(
-      new Request("http://x", {
-        method: "POST",
-        body: "{}",
-        headers: { "content-type": "application/json" },
-      }),
+describe("POST /api/uploads/sign (direct-to-worker uploads)", () => {
+  it("returns the worker URL and headers signed for exactly POST /jobs", async () => {
+    const res = await signUpload();
+    const body = await res.json();
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(body.url).toBe(`${BASE}/jobs`);
+    // the signature is the same one the Python worker would verify
+    expect(body.headers).toEqual(
+      signHeaders(SECRET, "POST", "/jobs", Number(body.headers["x-timestamp"])),
     );
-    expect(bad.status).toBe(415);
-    const big = await createJob(await upload({ "content-length": String(101 * 1024 * 1024) }));
-    expect(big.status).toBe(413);
-    const noLen = await createJob(await upload({ "content-length": "" }));
-    expect(noLen.status).toBe(411);
-    expect(w.calls).toHaveLength(0);
   });
 
-  it("maps worker validation failures to friendly copy", async () => {
-    for (const [status, code] of [
-      [415, "BAD_TYPE"],
-      [413, "TOO_LARGE"],
-      [422, "INVALID"],
-    ] as const) {
-      const w = installFakeWorker(() => json({ detail: "invalid options" }, status));
-      const res = await createJob(await upload());
-      expect((await res.json()).code).toBe(code);
-      w.restore();
-    }
+  it("never exposes the signing secret", async () => {
+    expect(JSON.stringify(await (await signUpload()).json())).not.toContain(SECRET);
+  });
+
+  it("a signature for POST /jobs is useless for other routes", async () => {
+    const w = installFakeWorker(() => json({}));
+    restore = w.restore;
+    const body = await (await signUpload()).json();
+    // replay the browser's headers against a different path: the fake worker (same HMAC rule) rejects it
+    const res = await fetch(`${BASE}/jobs/${JOB}`, { method: "DELETE", headers: body.headers });
+    expect(res.status).toBe(401);
+  });
+
+  it("explains missing configuration", async () => {
+    delete process.env.WORKER_SECRET;
+    resetEnvCacheForTests();
+    const res = await signUpload();
+    expect(res.status).toBe(500);
+    expect((await res.json()).code).toBe("NOT_CONFIGURED");
+  });
+});
+
+describe("upload error copy", () => {
+  it.each([
+    [0, "OFFLINE"],
+    [401, "AUTH"],
+    [413, "TOO_LARGE"],
+    [415, "BAD_TYPE"],
+    [422, "INVALID"],
+    [500, "WORKER_ERROR"],
+  ])("maps %i to %s without leaking details", (status, code) => {
+    const u = uploadErrorMessage(status, "x".repeat(500));
+    expect(u.code).toBe(code);
+    expect(u.message.length).toBeLessThan(120);
+  });
+  it("passes short, human validation details through", () => {
+    expect(uploadErrorMessage(422, "invalid options: polish").message).toBe(
+      "invalid options: polish",
+    );
   });
 });
 

@@ -1,7 +1,8 @@
 """Modal deployment. `make deploy` → `modal deploy modal_app.py`; first run `make setup`
 (`modal run modal_app.py::setup`) to pre-download models into the models volume.
 
-Secret `stemcraft-worker` must contain WORKER_SECRET.
+Secret `stemcraft-worker` must contain WORKER_SECRET and ALLOWED_ORIGINS
+(comma-separated browser origins, e.g. https://stemcraft.vercel.app).
 """
 
 import modal
@@ -111,6 +112,7 @@ def web():
     return create_app(
         Deps(
             secret=os.environ["WORKER_SECRET"],
+            allowed_origins=tuple(o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "").split(",") if o.strip()),
             store=JobStore(Path(DATA) / "jobs"),
             status=_DictStatus(),
             spawn=spawn,
