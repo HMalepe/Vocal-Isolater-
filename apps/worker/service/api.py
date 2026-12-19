@@ -86,6 +86,8 @@ def create_app(deps: Deps) -> FastAPI:
             **meta,
             **{k: v for k, v in live.items() if k in ("status", "progress", "error_code", "error_message")},
         }
+        if status == "done" and meta["status"] != "done":
+            status, merged["progress"] = "encoding", 99  # results not saved yet; never report done early
         merged["status"] = status
         if status not in ("done", "failed", "canceled"):
             last = live.get("updated_at") or meta.get("started_at") or meta["created_at"]

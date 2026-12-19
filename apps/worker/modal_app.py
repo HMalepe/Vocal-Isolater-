@@ -86,8 +86,17 @@ def process_job(job_id: str) -> None:
     from service.store import JobStore
 
     configure()
+    import torch
+
+    device = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU (no GPU found!)"
     data_vol.reload()
-    run_job(JobStore(__import__("pathlib").Path(DATA) / "jobs"), _DictStatus(), job_id, commit=data_vol.commit)
+    run_job(
+        JobStore(__import__("pathlib").Path(DATA) / "jobs"),
+        _DictStatus(),
+        job_id,
+        commit=data_vol.commit,
+        extra_meta={"device": device},
+    )
 
 
 @app.function(image=image, volumes={DATA: data_vol}, secrets=[secret], min_containers=0)

@@ -24,7 +24,11 @@ class ThrottledStatus:
         self._last = -1e9
 
     def __call__(self, status: str, progress: int) -> None:
-        terminal = status in ("done", "failed", "canceled")
+        if status == "done":
+            # The pipeline finishing is not the job finishing: stems and results are saved after it
+            # returns, and only run_job may publish "done" (otherwise a poll sees done with no stems).
+            status, progress = "encoding", min(progress, 99)
+        terminal = status in ("failed", "canceled")
         if not terminal and self.clock() - self._last < 1.0:
             return
         self._last = self.clock()
@@ -37,8 +41,10 @@ def run_job(
     job_id: str,
     commit: Callable[[], None] = lambda: None,
     pipeline_fn=run_pipeline,
+    extra_meta: dict | None = None,
 ) -> None:
     meta = store.read_meta(job_id)
+    meta.update(extra_meta or {})  # e.g. which device (GPU/CPU) ran the job
     call_id = (status.get(job_id) or {}).get("call_id")
     extra = {"call_id": call_id} if call_id else {}
     report = ThrottledStatus(status, job_id, extra)

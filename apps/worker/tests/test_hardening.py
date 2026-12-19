@@ -94,3 +94,32 @@ def test_json_formatter_merges_structured_messages_and_keeps_job_id() -> None:
     assert out["job_id"] == "abc" and out["event"] == "done" and out["level"] == "info"
     plain = json.loads(fmt.format(logging.LogRecord("x", logging.WARNING, "f", 1, "hello", None, None)))
     assert plain["msg"] == "hello" and plain["level"] == "warning"
+
+
+def test_pipeline_done_is_never_published_before_results_are_saved(rig: Rig, tmp_path: Path) -> None:
+    """Regression: a poll between 'pipeline finished' and 'stems saved' must not see done."""
+    from service.jobrunner import ThrottledStatus
+
+    job = rig.new_job()
+    report = ThrottledStatus(rig.status, job, {})
+    report("done", 100)  # what run_pipeline emits as its last callback
+    live = rig.status.get(job)
+    assert (live["status"], live["progress"]) == ("encoding", 99)
+    j = rig.req("GET", f"/jobs/{job}").json()
+    assert j["status"] == "encoding" and j["stems"] == []
+
+    # even if something else wrote done early, the API trusts the saved results, not the live flag
+    rig.status.set(job, {"status": "done", "progress": 100, "updated_at": rig.t})
+    assert rig.req("GET", f"/jobs/{job}").json()["status"] == "encoding"
+
+
+def test_run_job_records_device_and_publishes_done_only_after_meta(rig: Rig) -> None:
+    from service.jobrunner import run_job
+    from tests.test_service import fake_pipeline
+
+    job = rig.new_job()
+    run_job(
+        rig.store, rig.status, job, pipeline_fn=fake_pipeline({"vocals": b"V"}), extra_meta={"device": "NVIDIA A10G"}
+    )
+    j = rig.req("GET", f"/jobs/{job}").json()
+    assert j["status"] == "done" and j["device"] == "NVIDIA A10G" and j["bpm"] == 120.0 and len(j["stems"]) == 2

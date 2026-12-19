@@ -203,7 +203,7 @@ def test_status_writes_throttled_to_one_per_second() -> None:
     for i, ts in enumerate([0.0, 0.2, 0.5, 1.1, 1.3, 2.2]):
         now[0] = ts
         t("separating", i)
-    t("done", 100)  # terminal always written
+    t("failed", 100)  # terminal states are always written
     assert writes == [0, 3, 5, 100]
 
 

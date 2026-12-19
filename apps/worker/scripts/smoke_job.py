@@ -49,7 +49,8 @@ def main() -> int:
     if j["status"] != "done":
         print("FAILED:", j.get("error_code"), j.get("error_message"))
         return 1
-    print(f"done in {time.time() - t0:.1f}s · BPM {j['bpm']} · key {j['key']} · timings {j['timings']}")
+    print(f"done in {time.time() - t0:.1f}s · BPM {j.get('bpm')} · key {j.get('key')}")
+    print(f"device: {j.get('device', 'unknown')} · stage timings (s): {j.get('timings')}")
     stem = next(s for s in j["stems"] if s["kind"] == "vocals" and s["format"] == "mp3")
     data = call("GET", stem["url"]).content
     Path("smoke_vocals.mp3").write_bytes(data)
