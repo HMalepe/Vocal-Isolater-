@@ -2,16 +2,18 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { JobOptions } from "@stemcraft/shared";
+import { JobOptions, MAX_UPLOAD_BYTES } from "@stemcraft/shared";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { ApiFailure, createJob } from "@/lib/client/api";
 import { quickWaveform, readDuration } from "@/lib/client/audio-meta";
 import { checkDuration } from "@/lib/client/validate-file";
+import { trimFileToWav } from "@/lib/audio/trim";
 import { DropZone } from "./drop-zone";
 import { FileCard } from "./file-card";
 import { OptionsPanel } from "./options-panel";
+import { TrimPanel, type Trim } from "./trim-panel";
 
 export const JOB_START_KEY = (id: string) => `stemcraft:start:${id}`;
 
@@ -21,6 +23,8 @@ export function Workspace() {
   const [file, setFile] = useState<File | null>(null);
   const [duration, setDuration] = useState<number | null>(null);
   const [bars, setBars] = useState<number[] | null>(null);
+  const [trim, setTrim] = useState<Trim>({ on: false, start: 0, end: 0 });
+  const [preparing, setPreparing] = useState(false);
   const [options, setOptions] = useState<JobOptions>(() => JobOptions.parse({}));
   const [uploading, setUploading] = useState(false);
   const [fraction, setFraction] = useState(0);
@@ -42,6 +46,7 @@ export function Workspace() {
         return setError(check.message);
       }
       setDuration(d);
+      setTrim({ on: false, start: 0, end: Math.floor(d * 2) / 2 });
     }
     setBars(await quickWaveform(f));
   }
@@ -53,7 +58,25 @@ export function Workspace() {
     setError(null);
     abort.current = new AbortController();
     try {
-      const id = await createJob(file, options, setFraction, abort.current.signal);
+      let upload = file;
+      const cut = trim.on && duration !== null && (trim.start > 0 || trim.end < duration - 0.5);
+      if (cut) {
+        setPreparing(true);
+        try {
+          upload = await trimFileToWav(file, trim.start, trim.end);
+        } catch {
+          throw new ApiFailure(
+            "Couldn't cut that file in the browser. Turn trim off and try again.",
+            0,
+          );
+        } finally {
+          setPreparing(false);
+        }
+        if (upload.size > MAX_UPLOAD_BYTES) {
+          throw new ApiFailure("That cut is over the 100 MB limit. Select a shorter part.", 413);
+        }
+      }
+      const id = await createJob(upload, options, setFraction, abort.current.signal);
       try {
         sessionStorage.setItem(JOB_START_KEY(id), String(Date.now()));
       } catch {}
@@ -108,8 +131,16 @@ export function Workspace() {
                 setError(null);
               }}
             />
+            {duration !== null ? (
+              <TrimPanel duration={duration} value={trim} onChange={setTrim} disabled={uploading} />
+            ) : null}
             <OptionsPanel value={options} onChange={setOptions} disabled={uploading} />
-            {uploading ? (
+            {preparing ? (
+              <p className="text-sm text-text-dim" role="status">
+                Cutting your selection…
+              </p>
+            ) : null}
+            {uploading && !preparing ? (
               <Progress value={Math.round(fraction * 100)} aria-label="Uploading" className="gap-2">
                 <p className="w-full text-sm text-text-dim" role="status">
                   Uploading… <span data-timecode>{Math.round(fraction * 100)}%</span>

@@ -19,6 +19,7 @@ export function LaneControls({
   lane,
   downloads,
   filename,
+  selection,
   error,
   onMute,
   onSolo,
@@ -31,6 +32,8 @@ export function LaneControls({
   lane: LaneSnapshot | undefined;
   downloads: Array<{ format: "mp3" | "wav"; url: string }>;
   filename: string;
+  /** Loop region, if one is set: offers a cut of just that part. */
+  selection?: { label: string; onDownload: () => void };
   error?: string;
   onMute: (v: boolean) => void;
   onSolo: (v: boolean) => void;
@@ -118,6 +121,11 @@ export function LaneControls({
                 {d.format === "mp3" ? "MP3 320" : "WAV 24-bit"}
               </DropdownMenuItem>
             ))}
+            {selection ? (
+              <DropdownMenuItem onClick={selection.onDownload}>
+                Selection {selection.label} · WAV
+              </DropdownMenuItem>
+            ) : null}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
