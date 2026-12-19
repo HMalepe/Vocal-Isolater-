@@ -16,12 +16,14 @@ export function Segmented<T extends string | number>({
   options,
   label,
   className,
+  disabled,
 }: {
   value: T;
   onChange: (v: T) => void;
   options: SegmentOption<T>[];
   label: string;
   className?: string;
+  disabled?: boolean;
 }) {
   return (
     <div
@@ -37,7 +39,7 @@ export function Segmented<T extends string | number>({
             type="button"
             role="radio"
             aria-checked={active}
-            disabled={o.disabled}
+            disabled={disabled || o.disabled}
             onClick={() => onChange(o.value)}
             className={cn(
               "relative min-h-9 rounded-[7px] px-3.5 text-sm transition-colors duration-150",
