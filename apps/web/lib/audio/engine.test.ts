@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   StemEngine,
   START_LEAD_S,
@@ -375,5 +375,22 @@ describe("StemEngine mixing", () => {
     const s = e.getSnapshot();
     expect(s.lanes.map((l) => l.status)).toEqual(["ready", "error"]);
     expect(e.duration).toBe(200);
+  });
+});
+
+describe("iOS silent-switch handling", () => {
+  it("declares a playback audio session when the platform supports it", async () => {
+    const audioSession = { type: "auto" };
+    vi.stubGlobal("navigator", { audioSession });
+    const { e } = await rig();
+    await e.unlock();
+    expect(audioSession.type).toBe("playback");
+    vi.unstubAllGlobals();
+  });
+  it("does nothing where audioSession is unavailable", async () => {
+    vi.stubGlobal("navigator", {});
+    const { e } = await rig();
+    await expect(e.unlock()).resolves.toBeUndefined();
+    vi.unstubAllGlobals();
   });
 });

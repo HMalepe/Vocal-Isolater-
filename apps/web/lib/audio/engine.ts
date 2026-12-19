@@ -161,6 +161,11 @@ export class StemEngine {
   // ---- transport ---------------------------------------------------------------------------
   /** Must be called from a user gesture on iOS Safari. */
   async unlock(): Promise<void> {
+    // iOS routes Web Audio through the ringer channel (silent switch = no sound) unless the page
+    // declares a "playback" audio session. Safari 16.4+ supports this; elsewhere it's a no-op.
+    const session = (globalThis.navigator as { audioSession?: { type: string } } | undefined)
+      ?.audioSession;
+    if (session) session.type = "playback";
     if (this.ctx.state !== "running") await this.ctx.resume();
   }
 
