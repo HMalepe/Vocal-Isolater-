@@ -10,6 +10,8 @@ import {
 } from "@stemcraft/shared";
 import { FrameBus } from "@/lib/audio/frame-bus";
 import { formatTime, viewWindow } from "@/lib/audio/timeline";
+import { cutBufferToWav, downloadBlob } from "@/lib/audio/trim";
+import { formatClock } from "@/lib/pipeline-stages";
 import { cn } from "@/lib/utils";
 import { LaneControls } from "./lane-controls";
 import { ResultHeader } from "./result-header";
@@ -262,6 +264,21 @@ export function StemPlayer({ job }: { job: JobView }) {
   const anyReady = snapshot.lanes.some((l) => l.status === "ready");
   const abLane = lanes.find((l) => l.kind === snapshot.abSource) ?? lanes[0];
 
+  const selectionFor = (kind: string) => {
+    const loop = snapshot.loop;
+    const buf = engine.bufferOf(kind) as AudioBuffer | null;
+    if (!loop || !buf || laneSnap(kind)?.status !== "ready") return undefined;
+    const label = `${formatClock(loop.start)}–${formatClock(loop.end)}`;
+    return {
+      label,
+      onDownload: () =>
+        downloadBlob(
+          cutBufferToWav(buf, loop.start, loop.end),
+          `${job.filename.replace(/\.[^.]+$/, "")} - ${labelOf(kind)} (${Math.round(loop.start)}s-${Math.round(loop.end)}s).wav`,
+        ),
+    };
+  };
+
   const controls = (l: (typeof lanes)[number], compact = false) => (
     <LaneControls
       label={labelOf(l.kind)}
@@ -269,6 +286,7 @@ export function StemPlayer({ job }: { job: JobView }) {
       lane={laneSnap(l.kind)}
       downloads={l.downloads}
       filename={job.filename.replace(/\.[^.]+$/, "")}
+      selection={selectionFor(l.kind)}
       error={errors[l.kind]}
       compact={compact}
       onMute={(v) => engine.setMuted(l.kind, v)}

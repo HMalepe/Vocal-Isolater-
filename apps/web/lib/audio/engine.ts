@@ -147,6 +147,11 @@ export class StemEngine {
     this.emit();
   }
 
+  /** The decoded audio of a lane (for client-side cutting), or null while it is still loading. */
+  bufferOf(id: string): BufferLike | null {
+    return this.lane(id).buffer;
+  }
+
   markError(id: string): void {
     this.lane(id).status = "error";
     this.emit();

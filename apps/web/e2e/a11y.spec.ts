@@ -69,7 +69,7 @@ test("home: validation error state", async ({ page }) => {
   await page
     .locator('input[type="file"]')
     .setInputFiles({ name: "x.txt", mimeType: "text/plain", buffer: Buffer.from("x") });
-  await expect(page.getByText(/MP3, WAV or FLAC/).first()).toBeVisible();
+  await expect(page.getByText(/MP3, WAV, FLAC or MP4/).first()).toBeVisible();
   await audit(page, "error");
 });
 

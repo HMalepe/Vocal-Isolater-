@@ -2,16 +2,18 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { JobOptions } from "@stemcraft/shared";
+import { JobOptions, MAX_UPLOAD_BYTES } from "@stemcraft/shared";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { ApiFailure, createJob } from "@/lib/client/api";
 import { quickWaveform, readDuration } from "@/lib/client/audio-meta";
-import { checkDuration } from "@/lib/client/validate-file";
+import { MAX_DURATION_S, isVideo } from "@/lib/client/validate-file";
+import { trimFileToWav } from "@/lib/audio/trim";
 import { DropZone } from "./drop-zone";
 import { FileCard } from "./file-card";
 import { OptionsPanel } from "./options-panel";
+import { TrimPanel, type Trim } from "./trim-panel";
 
 export const JOB_START_KEY = (id: string) => `stemcraft:start:${id}`;
 
@@ -21,6 +23,8 @@ export function Workspace() {
   const [file, setFile] = useState<File | null>(null);
   const [duration, setDuration] = useState<number | null>(null);
   const [bars, setBars] = useState<number[] | null>(null);
+  const [trim, setTrim] = useState<Trim>({ on: false, start: 0, end: 0 });
+  const [preparing, setPreparing] = useState(false);
   const [options, setOptions] = useState<JobOptions>(() => JobOptions.parse({}));
   const [uploading, setUploading] = useState(false);
   const [fraction, setFraction] = useState(0);
@@ -36,12 +40,10 @@ export function Workspace() {
     setBars(null);
     const d = await readDuration(f);
     if (d !== null) {
-      const check = checkDuration(d);
-      if (!check.ok) {
-        setFile(null);
-        return setError(check.message);
-      }
       setDuration(d);
+      // longer than the limit: start with the first 15 minutes selected, the user can move it
+      const tooLong = d > MAX_DURATION_S;
+      setTrim({ on: tooLong, start: 0, end: tooLong ? MAX_DURATION_S : Math.floor(d * 2) / 2 });
     }
     setBars(await quickWaveform(f));
   }
@@ -53,7 +55,37 @@ export function Workspace() {
     setError(null);
     abort.current = new AbortController();
     try {
-      const id = await createJob(file, options, setFraction, abort.current.signal);
+      let upload = file;
+      const selected = trim.on && duration !== null ? trim.end - trim.start : duration;
+      if (selected !== null && selected > MAX_DURATION_S + 0.5) {
+        throw new ApiFailure(`Select ${MAX_DURATION_S / 60} minutes or less.`, 422);
+      }
+      // video always goes through the browser so only its audio is uploaded
+      const cut =
+        isVideo(file.name) ||
+        (trim.on && duration !== null && (trim.start > 0 || trim.end < duration - 0.5));
+      if (cut) {
+        setPreparing(true);
+        try {
+          upload = await trimFileToWav(
+            file,
+            trim.on ? trim.start : 0,
+            trim.on ? trim.end : undefined,
+            MAX_UPLOAD_BYTES,
+          );
+        } catch {
+          throw new ApiFailure(
+            "Couldn't read the audio in that file. Try another file or format.",
+            0,
+          );
+        } finally {
+          setPreparing(false);
+        }
+        if (upload.size > MAX_UPLOAD_BYTES) {
+          throw new ApiFailure("That cut is over the 100 MB limit. Select a shorter part.", 413);
+        }
+      }
+      const id = await createJob(upload, options, setFraction, abort.current.signal);
       try {
         sessionStorage.setItem(JOB_START_KEY(id), String(Date.now()));
       } catch {}
@@ -108,8 +140,21 @@ export function Workspace() {
                 setError(null);
               }}
             />
+            {isVideo(file.name) ? (
+              <p className="text-sm text-text-dim">
+                Video detected. Its audio is extracted in your browser and only that is uploaded.
+              </p>
+            ) : null}
+            {duration !== null ? (
+              <TrimPanel duration={duration} value={trim} onChange={setTrim} disabled={uploading} />
+            ) : null}
             <OptionsPanel value={options} onChange={setOptions} disabled={uploading} />
-            {uploading ? (
+            {preparing ? (
+              <p className="text-sm text-text-dim" role="status">
+                Preparing your audio…
+              </p>
+            ) : null}
+            {uploading && !preparing ? (
               <Progress value={Math.round(fraction * 100)} aria-label="Uploading" className="gap-2">
                 <p className="w-full text-sm text-text-dim" role="status">
                   Uploading… <span data-timecode>{Math.round(fraction * 100)}%</span>
