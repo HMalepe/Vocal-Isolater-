@@ -32,14 +32,24 @@ export function DownloadMenu({
       <DropdownMenuContent align="end">
         <DropdownMenuItem
           render={
-            <a href={`/api/jobs/${jobId}/zip?format=mp3`} download={`${base} - stems (mp3).zip`} />
+            <a
+              href={`/api/jobs/${jobId}/zip?format=mp3`}
+              download={`${base} - stems (mp3).zip`}
+              target="_blank"
+              rel="noopener noreferrer"
+            />
           }
         >
           All stems · MP3 320
         </DropdownMenuItem>
         <DropdownMenuItem
           render={
-            <a href={`/api/jobs/${jobId}/zip?format=wav`} download={`${base} - stems (wav).zip`} />
+            <a
+              href={`/api/jobs/${jobId}/zip?format=wav`}
+              download={`${base} - stems (wav).zip`}
+              target="_blank"
+              rel="noopener noreferrer"
+            />
           }
         >
           All stems · WAV 24-bit

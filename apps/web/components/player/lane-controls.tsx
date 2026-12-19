@@ -116,7 +116,14 @@ export function LaneControls({
             {downloads.map((d) => (
               <DropdownMenuItem
                 key={d.format}
-                render={<a href={d.url} download={`${filename} - ${label}.${d.format}`} />}
+                render={
+                  <a
+                    href={d.url}
+                    download={`${filename} - ${label}.${d.format}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  />
+                }
               >
                 {d.format === "mp3" ? "MP3 320" : "WAV 24-bit"}
               </DropdownMenuItem>

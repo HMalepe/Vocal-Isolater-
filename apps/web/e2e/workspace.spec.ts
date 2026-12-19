@@ -213,3 +213,18 @@ test.describe("library", () => {
     await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
   });
 });
+
+test("inner pages have a Back button on phones; Home does not", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "Back is shown only below the md breakpoint");
+  await page.route("**/api/jobs", (r) => r.fulfill({ json: { jobs: [] } }));
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Back" })).toHaveCount(0);
+  await page.goto("/library");
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(page).toHaveURL("/");
+  // opened directly (no history): Back falls back to Home instead of doing nothing
+  await page.goto("/library");
+  await page.evaluate(() => window.history.replaceState(null, "", "/library"));
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(page).toHaveURL("/");
+});

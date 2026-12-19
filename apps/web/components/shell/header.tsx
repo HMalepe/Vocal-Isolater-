@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Menu } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { ChevronLeft, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Wordmark } from "./wordmark";
@@ -12,9 +13,18 @@ const NAV = [
 ];
 
 export function Header() {
+  const router = useRouter();
+  const pathname = usePathname();
+  // In-app browsers and home-screen apps have no browser back button, so give every inner page one.
+  const goBack = () => (window.history.length > 1 ? router.back() : router.push("/"));
   return (
     <header className="glass sticky top-0 z-40 border-b border-border">
       <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-6 px-4 sm:px-6">
+        {pathname !== "/" ? (
+          <Button variant="ghost" size="sm" className="-ml-2 md:hidden" onClick={goBack}>
+            <ChevronLeft /> Back
+          </Button>
+        ) : null}
         <Link href="/" aria-label="Stemcraft home" className="rounded-lg">
           <Wordmark />
         </Link>
