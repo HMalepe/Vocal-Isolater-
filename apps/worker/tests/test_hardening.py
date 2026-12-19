@@ -123,3 +123,32 @@ def test_run_job_records_device_and_publishes_done_only_after_meta(rig: Rig) -> 
     )
     j = rig.req("GET", f"/jobs/{job}").json()
     assert j["status"] == "done" and j["device"] == "NVIDIA A10G" and j["bpm"] == 120.0 and len(j["stems"]) == 2
+
+
+def test_speed_knobs_reach_the_separator(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    import sys
+    import types
+
+    from pipeline import separator as sepmod
+    from pipeline.models import VOCALS_2STEM
+
+    seen: dict = {}
+
+    class FakeSeparator:
+        def __init__(self, **kw) -> None:
+            seen.update(kw)
+
+        def load_model(self, model_filename: str) -> None:
+            seen["model"] = model_filename
+
+    fake = types.ModuleType("audio_separator.separator")
+    fake.Separator = FakeSeparator  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "audio_separator.separator", fake)
+    monkeypatch.setattr(sepmod, "AUTOCAST", True)
+    monkeypatch.setattr(sepmod, "OVERLAP", 2)
+    sepmod._cache.clear()
+    sepmod._get(VOCALS_2STEM, tmp_path)
+    assert seen["use_autocast"] is True
+    assert seen["mdxc_params"]["overlap"] == 2
+    assert seen["model"] == VOCALS_2STEM.filename
+    sepmod._cache.clear()

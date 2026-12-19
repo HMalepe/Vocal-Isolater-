@@ -136,3 +136,14 @@ CLI (no web, no Modal — runs the real models locally, slow without a GPU):
 - The real models were exercised on CPU for output-name mapping only; **audio quality and GPU timings are
   unmeasured** until you run `make smoke` / `make eval` on your own songs.
 - Player is tested in Chromium; iOS Safari and screen-reader behaviour are implemented but not yet verified on devices.
+
+## Speed tuning (optional)
+Measured on an A10 with a 4:52 song: ~195 s to separate at default settings. Two switches live in the Modal secret
+(re-create it with `--force`, repeating `WORKER_SECRET` and `ALLOWED_ORIGINS`):
+
+| Variable | Effect |
+|---|---|
+| `STEMCRAFT_AUTOCAST=1` | half-precision GPU maths: usually much faster, tiny audio differences |
+| `STEMCRAFT_OVERLAP=2` | fewer overlapping windows (the model default is 4): faster, slightly rougher seams |
+
+Change one at a time, keep the old `smoke_vocals.mp3` (rename it) and compare by ear before keeping a setting.
