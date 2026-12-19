@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, Eye, Trash2, Upload } from "lucide-react";
 import type { JobView } from "@stemcraft/shared";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { DownloadMenu } from "./download-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { deleteJob, listJobs } from "@/lib/client/api";
 import { cn } from "@/lib/utils";
@@ -62,7 +63,7 @@ export function Library() {
           <p className="text-text-dim">Kept for 30 days, then deleted automatically.</p>
         </div>
         <Link href="/" className={buttonVariants({ size: "sm" })}>
-          <Plus /> New track
+          <Upload /> Upload
         </Link>
       </div>
 
@@ -138,6 +139,17 @@ export function Library() {
                     </Badge>
                   ))}
                 </div>
+                {j.status === "done" ? (
+                  <div className="relative z-10 flex gap-2 pt-1">
+                    <Link
+                      href={`/job/${j.id}`}
+                      className={buttonVariants({ variant: "ghost", size: "sm" })}
+                    >
+                      <Eye /> View
+                    </Link>
+                    <DownloadMenu jobId={j.id} filename={j.filename} size="sm" />
+                  </div>
+                ) : null}
               </div>
               <Button
                 variant="ghost"

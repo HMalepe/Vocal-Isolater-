@@ -1,8 +1,9 @@
-import { Download, Plus } from "lucide-react";
+import { Upload } from "lucide-react";
 import Link from "next/link";
 import type { JobView } from "@stemcraft/shared";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
+import { DownloadMenu } from "@/components/workspace/download-menu";
 
 function chips(o: JobView["options"]): string[] {
   const out = [
@@ -38,20 +39,9 @@ export function ResultHeader({ job }: { job: JobView }) {
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
-        <a
-          href={`/api/jobs/${job.id}/zip?format=mp3`}
-          className={buttonVariants({ variant: "outline" })}
-        >
-          <Download /> All (MP3)
-        </a>
-        <a
-          href={`/api/jobs/${job.id}/zip?format=wav`}
-          className={buttonVariants({ variant: "outline" })}
-        >
-          <Download /> All (WAV)
-        </a>
+        <DownloadMenu jobId={job.id} filename={job.filename} />
         <Link href="/" className={buttonVariants()}>
-          <Plus /> New track
+          <Upload /> Upload another
         </Link>
       </div>
     </header>

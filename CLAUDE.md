@@ -36,6 +36,10 @@ Read before any work: `docs/PRD.md`, `docs/ARCHITECTURE.md`, `docs/DESIGN_SYSTEM
 - Typed end to end: shared job/stem types in `packages/shared`.
 - Errors: user-friendly copy in UI, structured logs on server (job id in every log line).
 
+## Call-to-action rule
+
+Wherever a result or a job is shown (result page, library cards, notices), the buttons are named exactly **View**, **Download** and **Upload**: View opens the player, Download is a menu with the MP3 / WAV zip, Upload starts a new track. Never "New track" or "Get". Any deliverable page made for this project follows the same rule.
+
 ## Working style
 
 - Before coding a phase: summarise the plan in ≤10 bullets, list files to touch, then build.

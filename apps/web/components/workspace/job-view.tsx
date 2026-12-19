@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Plus } from "lucide-react";
+import { AlertTriangle, Upload } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cancelJob } from "@/lib/client/api";
@@ -37,7 +37,7 @@ function Notice({
 
 const newTrack = (
   <Link href="/" className={cn(buttonVariants({ size: "lg" }))}>
-    <Plus /> New track
+    <Upload /> Upload another
   </Link>
 );
 

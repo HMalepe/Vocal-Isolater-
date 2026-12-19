@@ -114,10 +114,12 @@ test("drop → options → progress → result", async ({ page }) => {
   });
   await expect(page.getByTestId("stem-player")).toBeVisible();
   await expect(page.getByTestId("lane-vocals")).toBeVisible();
-  await expect(page.getByRole("link", { name: "All (MP3)" })).toHaveAttribute(
+  await page.getByRole("button", { name: /^Download clip10s\.wav$/ }).click();
+  await expect(page.getByRole("menuitem", { name: "All stems · MP3 320" })).toHaveAttribute(
     "href",
     `/api/jobs/${JOB}/zip?format=mp3`,
   );
+  await expect(page.getByRole("link", { name: "Upload another" })).toBeVisible();
 });
 
 test("rejects non-audio files with friendly copy", async ({ page }) => {
@@ -155,7 +157,7 @@ test("refresh resumes progress; failure shows friendly error", async ({ page }) 
   );
   await page.reload();
   await expect(page.getByRole("heading", { name: "That one didn't work" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "New track" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Upload another" })).toBeVisible();
 });
 
 test("unknown job shows not-found", async ({ page }) => {
