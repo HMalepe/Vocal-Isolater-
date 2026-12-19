@@ -5,7 +5,7 @@ import { UploadCloud } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ALLOWED_AUDIO_EXT } from "@stemcraft/shared";
 import { cn } from "@/lib/utils";
-import { checkFile } from "@/lib/client/validate-file";
+import { VIDEO_EXT, checkFile } from "@/lib/client/validate-file";
 
 export function DropZone({ onFile, disabled }: { onFile: (f: File) => void; disabled?: boolean }) {
   const inputId = useId();
@@ -71,14 +71,14 @@ export function DropZone({ onFile, disabled }: { onFile: (f: File) => void; disa
           </span>
         </span>
         <span className="text-xs text-text-dim">
-          MP3, WAV, FLAC, M4A, OGG · up to 15 min · 100 MB
+          MP3, WAV, FLAC, M4A, OGG or video (MP4, MOV, WEBM) · up to 15 min of audio
         </span>
         <input
           ref={input}
           id={inputId}
           type="file"
           className="sr-only"
-          accept={ALLOWED_AUDIO_EXT.join(",") + ",audio/*"}
+          accept={[...ALLOWED_AUDIO_EXT, ...VIDEO_EXT].join(",") + ",audio/*,video/*"}
           disabled={disabled}
           onChange={(e) => {
             accept(e.target.files?.[0]);

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { ApiFailure, createJob } from "@/lib/client/api";
 import { quickWaveform, readDuration } from "@/lib/client/audio-meta";
-import { checkDuration } from "@/lib/client/validate-file";
+import { MAX_DURATION_S, isVideo } from "@/lib/client/validate-file";
 import { trimFileToWav } from "@/lib/audio/trim";
 import { DropZone } from "./drop-zone";
 import { FileCard } from "./file-card";
@@ -40,13 +40,10 @@ export function Workspace() {
     setBars(null);
     const d = await readDuration(f);
     if (d !== null) {
-      const check = checkDuration(d);
-      if (!check.ok) {
-        setFile(null);
-        return setError(check.message);
-      }
       setDuration(d);
-      setTrim({ on: false, start: 0, end: Math.floor(d * 2) / 2 });
+      // longer than the limit: start with the first 15 minutes selected, the user can move it
+      const tooLong = d > MAX_DURATION_S;
+      setTrim({ on: tooLong, start: 0, end: tooLong ? MAX_DURATION_S : Math.floor(d * 2) / 2 });
     }
     setBars(await quickWaveform(f));
   }
@@ -59,14 +56,26 @@ export function Workspace() {
     abort.current = new AbortController();
     try {
       let upload = file;
-      const cut = trim.on && duration !== null && (trim.start > 0 || trim.end < duration - 0.5);
+      const selected = trim.on && duration !== null ? trim.end - trim.start : duration;
+      if (selected !== null && selected > MAX_DURATION_S + 0.5) {
+        throw new ApiFailure(`Select ${MAX_DURATION_S / 60} minutes or less.`, 422);
+      }
+      // video always goes through the browser so only its audio is uploaded
+      const cut =
+        isVideo(file.name) ||
+        (trim.on && duration !== null && (trim.start > 0 || trim.end < duration - 0.5));
       if (cut) {
         setPreparing(true);
         try {
-          upload = await trimFileToWav(file, trim.start, trim.end);
+          upload = await trimFileToWav(
+            file,
+            trim.on ? trim.start : 0,
+            trim.on ? trim.end : undefined,
+            MAX_UPLOAD_BYTES,
+          );
         } catch {
           throw new ApiFailure(
-            "Couldn't cut that file in the browser. Turn trim off and try again.",
+            "Couldn't read the audio in that file. Try another file or format.",
             0,
           );
         } finally {
@@ -131,13 +140,18 @@ export function Workspace() {
                 setError(null);
               }}
             />
+            {isVideo(file.name) ? (
+              <p className="text-sm text-text-dim">
+                Video detected. Its audio is extracted in your browser and only that is uploaded.
+              </p>
+            ) : null}
             {duration !== null ? (
               <TrimPanel duration={duration} value={trim} onChange={setTrim} disabled={uploading} />
             ) : null}
             <OptionsPanel value={options} onChange={setOptions} disabled={uploading} />
             {preparing ? (
               <p className="text-sm text-text-dim" role="status">
-                Cutting your selection…
+                Preparing your audio…
               </p>
             ) : null}
             {uploading && !preparing ? (
