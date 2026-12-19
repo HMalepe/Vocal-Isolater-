@@ -13,6 +13,7 @@ import { trimFileToWav } from "@/lib/audio/trim";
 import { DropZone } from "./drop-zone";
 import { FileCard } from "./file-card";
 import { OptionsPanel } from "./options-panel";
+import { Segmented } from "@/components/ui/segmented";
 import { TrimPanel, type Trim } from "./trim-panel";
 
 export const JOB_START_KEY = (id: string) => `stemcraft:start:${id}`;
@@ -104,6 +105,25 @@ export function Workspace() {
           Studio-grade <span className="text-accent-gradient">stems</span>.
         </h1>
         <p className="text-text-dim">Isolate vocals and instrumentals from any song.</p>
+        <Segmented
+          label="What to isolate"
+          className="mt-2"
+          value={options.mode}
+          onChange={(mode) =>
+            // vocal-only steps are pointless when only the instrumental is wanted
+            setOptions({
+              ...options,
+              mode,
+              ...(mode === "instrumental" ? { polish: "off", split_lead: false } : {}),
+            })
+          }
+          disabled={uploading}
+          options={[
+            { value: "vocals", label: "Vocals" },
+            { value: "instrumental", label: "Instrumental" },
+            { value: "both", label: "Both" },
+          ]}
+        />
       </div>
 
       <AnimatePresence mode="wait" initial={false}>
