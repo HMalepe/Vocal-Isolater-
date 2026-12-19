@@ -48,19 +48,44 @@ export function cutBufferToWav(buf: AudioBuffer, start: number, end: number): Bl
   );
 }
 
-/** Decode an uploaded file and return just [start, end] seconds of it as a new WAV File. */
-export async function trimFileToWav(file: File, start: number, end: number): Promise<File> {
+/**
+ * Decode an uploaded audio or video file and return [start, end] seconds of its audio as a WAV
+ * File (end defaults to the whole track). A stereo cut that would exceed `maxBytes` is downmixed
+ * to mono so long tracks still fit the upload limit.
+ */
+export async function trimFileToWav(
+  file: File,
+  start: number,
+  end?: number,
+  maxBytes = Infinity,
+): Promise<File> {
   const Ctx =
     window.AudioContext ??
     (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
   const ctx = new Ctx();
   try {
     const buf = await ctx.decodeAudioData(await file.arrayBuffer());
+    const pcm = {
+      channels: Array.from({ length: buf.numberOfChannels }, (_, i) => buf.getChannelData(i)),
+      sampleRate: buf.sampleRate,
+    };
+    let channels = sliceChannels(pcm, start, end ?? buf.duration);
+    if (channels.length > 1 && 44 + (channels[0]?.length ?? 0) * channels.length * 2 > maxBytes) {
+      channels = [downmix(channels)];
+    }
     const base = file.name.replace(/\.[^.]+$/, "");
-    return new File([cutBufferToWav(buf, start, end)], `${base} (trim).wav`, { type: "audio/wav" });
+    return new File([encodeWav(channels, buf.sampleRate)], `${base} (audio).wav`, {
+      type: "audio/wav",
+    });
   } finally {
     void ctx.close();
   }
+}
+
+export function downmix(channels: Float32Array[]): Float32Array {
+  const out = new Float32Array(channels[0]?.length ?? 0);
+  for (const c of channels) for (let i = 0; i < out.length; i++) out[i]! += c[i]! / channels.length;
+  return out;
 }
 
 export function downloadBlob(blob: Blob, name: string): void {

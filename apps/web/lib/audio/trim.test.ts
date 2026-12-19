@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { encodeWav, sliceChannels } from "./trim";
+import { downmix, encodeWav, sliceChannels } from "./trim";
 
 describe("sliceChannels", () => {
   const pcm = { channels: [Float32Array.from({ length: 100 }, (_, i) => i)], sampleRate: 10 };
@@ -30,5 +30,12 @@ describe("encodeWav", () => {
     expect(v.getUint32(24, true)).toBe(44100);
     expect(v.getInt16(48, true)).toBe(0x7fff); // sample 1 of ch 0 = +1.0
     expect(v.getInt16(52, true)).toBe(-0x8000); // sample 2 of ch 0 = -1.0
+  });
+});
+
+describe("downmix", () => {
+  it("averages channels", () => {
+    const m = downmix([Float32Array.from([1, 0, -1]), Float32Array.from([0, 0, -1])]);
+    expect([...m]).toEqual([0.5, 0, -1]);
   });
 });

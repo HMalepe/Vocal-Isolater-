@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { etaSeconds, formatClock, stageStates, stagesFor } from "./pipeline-stages";
-import { checkDuration, checkFile, formatBytes } from "./client/validate-file";
+import { checkDuration, checkFile, formatBytes, isVideo } from "./client/validate-file";
 import { barsFromChannel } from "./client/audio-meta";
 
 describe("stagesFor", () => {
@@ -54,9 +54,15 @@ describe("file validation", () => {
   it("accepts audio and rejects others with friendly copy", () => {
     expect(checkFile({ name: "a.MP3", size: 10 }).ok).toBe(true);
     const bad = checkFile({ name: "a.exe", size: 10 });
-    expect(!bad.ok && bad.message).toMatch(/MP3, WAV or FLAC/);
+    expect(!bad.ok && bad.message).toMatch(/MP3, WAV, FLAC or MP4/);
     expect(checkFile({ name: "a.wav", size: 0 }).ok).toBe(false);
     expect(checkFile({ name: "a.wav", size: 101 * 1024 * 1024 }).ok).toBe(false);
+  });
+  it("accepts video up to 500 MB (audio is extracted in the browser)", () => {
+    expect(checkFile({ name: "clip.MP4", size: 300 * 1024 * 1024 }).ok).toBe(true);
+    expect(isVideo("clip.webm")).toBe(true);
+    expect(isVideo("song.mp3")).toBe(false);
+    expect(checkFile({ name: "clip.mov", size: 501 * 1024 * 1024 }).ok).toBe(false);
   });
   it("enforces the 15 minute limit", () => {
     expect(checkDuration(899).ok).toBe(true);
