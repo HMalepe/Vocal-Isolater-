@@ -1,0 +1,29 @@
+node_modules/
+.next/
+out/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+.DS_Store
+# worker
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+apps/worker/jobs/
+apps/worker/models/
+apps/worker/eval/out/
+*.ckpt
+*.pth
+*.onnx
+# supabase local
+supabase/.branches/
+supabase/.temp/
+eval/clips/*
+!eval/clips/.gitkeep
+test-results/
+playwright-report/
+docs/demo/
