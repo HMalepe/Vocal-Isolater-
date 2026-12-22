@@ -238,7 +238,7 @@ def main() -> int:
     ap.add_argument(
         "--min-cos",
         type=float,
-        default=0.0,
+        default=0.28,
         help="raw cosine floor (CLAP only ranks, so low absolute scores are noise)",
     )
     ap.add_argument("--mix-min-score", type=float, default=0.2, help="same, for the all-label full-mix baseline")
