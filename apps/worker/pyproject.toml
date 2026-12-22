@@ -16,6 +16,8 @@ dependencies = [
 dev = ["pytest>=8.3", "ruff>=0.8", "httpx>=0.27"]
 # Heavy ML deps: installed inside the Modal image; locally only for pipeline tests (uv sync --group ml)
 ml = ["audio-separator>=0.30"]
+# Instrument-timeline proof (eval/identify_poc.py): transformers is needed to run the CLAP model (Apache-2.0).
+identify = ["transformers>=4.40"]
 
 [tool.ruff]
 line-length = 120

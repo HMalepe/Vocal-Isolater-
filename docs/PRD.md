@@ -16,7 +16,8 @@ A personal, single-user web tool that isolates vocals and instrumentals (and opt
 - Pro A/B player: stacked waveform lanes, instant switching preserving playhead, solo/mute, loop, shortcuts.
 - Downloads: MP3 320 / WAV 24-bit per stem, plus "Download all" ZIP.
 - Library of past jobs (stored on the Modal volume, auto-deleted after 30 days).
-  **P1:** 4/6-stem modes, BPM + key detection, Max-quality ensemble, pitch/tempo preview.
+  **P1 (proposed, not built):** **Instrument timeline** — opt-in "Name instruments" toggle (6-stem mode only) that names the instruments in each non-vocal stem and shows when they enter and drop out; tapping a segment seeks and solos that stem. Spec: `docs/INSTRUMENT_TIMELINE.docx`. Gated on a step-1 accuracy proof (`apps/worker/eval/identify_poc.py`).
+**P1:** 4/6-stem modes, BPM + key detection, Max-quality ensemble, pitch/tempo preview.
   **Out of scope:** accounts, credits, payments, public share links, landing/pricing/legal pages, downloading from YouTube/streaming.
 
 ## 3. Access control (no sign-in)
