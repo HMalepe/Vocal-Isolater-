@@ -152,3 +152,35 @@ def test_speed_knobs_reach_the_separator(monkeypatch: pytest.MonkeyPatch, tmp_pa
     assert seen["mdxc_params"]["overlap"] == 2
     assert seen["model"] == VOCALS_2STEM.filename
     sepmod._cache.clear()
+
+
+def test_reused_separator_writes_into_the_new_jobs_folder(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Regression: a warm container reuses the cached separator for the next job."""
+    import sys
+    import types
+
+    from pipeline import separator as sepmod
+    from pipeline.models import VOCALS_2STEM
+
+    class Inner:
+        output_dir = None
+
+    class FakeSeparator:
+        def __init__(self, output_dir: str, **kw) -> None:
+            self.output_dir = output_dir
+            self.model_instance = Inner()
+            self.model_instance.output_dir = output_dir  # copied at construction, like the real library
+
+        def load_model(self, model_filename: str) -> None:
+            pass
+
+    fake = types.ModuleType("audio_separator.separator")
+    fake.Separator = FakeSeparator  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "audio_separator.separator", fake)
+    sepmod._cache.clear()
+    first, second = tmp_path / "job1", tmp_path / "job2"
+    sepmod._get(VOCALS_2STEM, first)
+    reused = sepmod._get(VOCALS_2STEM, second)
+    assert reused.output_dir == str(second)
+    assert reused.model_instance.output_dir == str(second)  # the one that actually writes files
+    sepmod._cache.clear()

@@ -26,7 +26,12 @@ def _get(model: ModelSpec, scratch: Path):
     if key in _cache:
         _cache.move_to_end(key)
         sep = _cache[key]
+        # The loaded model copies output_dir when it loads, so a reused separator must be re-pointed at
+        # this job's folder on BOTH objects, or stems land in the previous (already deleted) job's folder.
         sep.output_dir = str(scratch)  # type: ignore[attr-defined]
+        inner = getattr(sep, "model_instance", None)
+        if inner is not None:
+            inner.output_dir = str(scratch)
         return sep
     sep = Separator(
         output_dir=str(scratch),
