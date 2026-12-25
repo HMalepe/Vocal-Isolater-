@@ -24,6 +24,7 @@ function chips(o: JobView["options"]): string[] {
   if (o.stems > 2) out.push(`${o.stems} stems`);
   if (o.polish !== "off") out.push(`${o.polish} polish`);
   if (o.split_lead) out.push("lead/backing");
+  if (o.split_drums) out.push("drum split");
   if (o.quality === "max") out.push("max quality");
   return out;
 }

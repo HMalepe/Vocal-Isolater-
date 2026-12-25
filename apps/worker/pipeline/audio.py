@@ -119,6 +119,11 @@ def measure_lufs(path: Path) -> float:
     return float(pyln.Meter(sr).integrated_loudness(data))
 
 
+def rms_dbfs(path: Path) -> float:
+    data, _ = sf.read(str(path), always_2d=True, dtype="float32")
+    return float(20 * np.log10(max(1e-9, np.sqrt(np.mean(np.square(data))))))
+
+
 def peaks(path: Path, points: int = 2000) -> list[list[float]]:
     """min/max pairs, `points` of them, normalised to the file's own range for display."""
     data, _ = sf.read(str(path), always_2d=True, dtype="float32")

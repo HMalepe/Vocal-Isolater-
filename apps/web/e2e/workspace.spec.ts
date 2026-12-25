@@ -138,6 +138,27 @@ test("max quality is disabled in multi-stem mode", async ({ page }) => {
   await expect(page.getByRole("switch", { name: "Max quality" })).toBeDisabled();
 });
 
+test("split drums needs 4 or 6 stems, and is sent with the job", async ({ page }) => {
+  const captured: { body?: string; signature?: string } = {};
+  await mockApi(page, [view({ status: "separating", progress: 10 })], captured);
+  await page.goto("/");
+  await page.locator('input[type="file"]').setInputFiles(AUDIO);
+  const toggle = page.getByRole("switch", { name: "Split drums" });
+  await expect(toggle).toBeDisabled(); // 2 stems: there is no drum stem to split
+  await page.getByRole("radio", { name: /^4/ }).click();
+  await expect(toggle).toBeEnabled();
+  await toggle.click();
+  await page.getByRole("radio", { name: /^2/ }).click(); // back to 2 stems clears it
+  await expect(toggle).toBeDisabled();
+  await expect(toggle).not.toBeChecked();
+  await page.getByRole("radio", { name: /^4/ }).click();
+  await toggle.click();
+  await page.getByRole("button", { name: "Isolate" }).click();
+  await expect(page).toHaveURL(new RegExp(`/job/${JOB}$`));
+  expect(captured.body).toContain('"split_drums":true');
+  expect(captured.body).toContain('"stems":4');
+});
+
 test("refresh resumes progress; failure shows friendly error", async ({ page }) => {
   await mockApi(page, [view({ status: "separating", progress: 40 })]);
   await page.goto(`/job/${JOB}`);

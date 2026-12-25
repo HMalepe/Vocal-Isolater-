@@ -6,6 +6,7 @@ export const JOB_STATUSES = [
   "separating",
   "polishing",
   "splitting",
+  "drumsplit",
   "encoding",
   "done",
   "failed",
@@ -27,6 +28,7 @@ export const JobOptions = z.object({
   mode: SeparationMode.default("both"),
   polish: PolishPreset.default("off"),
   split_lead: z.boolean().default(false),
+  split_drums: z.boolean().default(false), // needs 4 or 6 stems (the drum stem is what gets split)
   stems: z.union([z.literal(2), z.literal(4), z.literal(6)]).default(2),
   quality: z.enum(["standard", "max"]).default("standard"),
 });

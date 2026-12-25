@@ -184,11 +184,12 @@ def label_windows(clap: Clap, y: np.ndarray, labels: list[str], min_score: float
     """→ [(start, end, label, score)] for non-silent windows that clear both thresholds, + diagnostics."""
     wins = [(t, c) for t, c in windows(y, SR) if not is_silent(c)]
     if not wins:
-        return [], {"windows": 0, "kept": 0, "mean_cos": None}
+        return [], {"windows": 0, "kept": 0, "mean_cos": None, "dump": []}
     probs = clap.score([c for _, c in wins], labels)
     cos = clap.last_cos
-    out, raw = [], []
+    out, raw, dump = [], [], []
     for i, (t, c) in enumerate(wins):
+        dump.append({"t": float(t), "end": float(t + len(c) / SR), "probs": probs[i].tolist(), "cos": cos[i].tolist()})
         j = int(np.argmax(probs[i]))
         top2 = np.argsort(-probs[i])[:2]
         raw.append(
@@ -197,7 +198,13 @@ def label_windows(clap: Clap, y: np.ndarray, labels: list[str], min_score: float
         )
         if probs[i][j] >= min_score and cos[i][j] >= min_cos:  # CLAP always ranks something first: drop weak
             out.append((t, t + len(c) / SR, labels[j], float(probs[i][j])))
-    return out, {"windows": len(wins), "kept": len(out), "mean_cos": float(cos.max(axis=1).mean()), "raw": raw}
+    return out, {
+        "windows": len(wins),
+        "kept": len(out),
+        "mean_cos": float(cos.max(axis=1).mean()),
+        "raw": raw,
+        "dump": dump,
+    }
 
 
 def excerpt(src: Path, start: float, seconds: float, dst: Path) -> Path:
@@ -243,6 +250,7 @@ def main() -> int:
     )
     ap.add_argument("--mix-min-score", type=float, default=0.2, help="same, for the all-label full-mix baseline")
     ap.add_argument("--min-seconds", type=float, default=10, help="a label must be heard this long in total to count")
+    ap.add_argument("--resume", action="store_true", help="skip songs already saved in <out>/identify_windows.jsonl")
     ap.add_argument("--model", default=CLAP_ID, help="Hugging Face CLAP model id")
     ap.add_argument("--out", type=Path, default=Path("eval/out"))
     ap.add_argument(
@@ -256,10 +264,15 @@ def main() -> int:
     clap = Clap(a.model)
     a.out.mkdir(parents=True, exist_ok=True)
     rows = list(csv.DictReader(a.songs.open()))
+    ckpt = a.out / "identify_windows.jsonl"
+    done = {json.loads(line)["song"] for line in ckpt.open()} if a.resume and ckpt.exists() else set()
     per_song, per_song_mix, report = [], [], []
     all_segments: dict[str, list[dict]] = {}
     for row in rows:
         src = Path(row["file"])
+        if src.name in done:
+            print(f"skip {src.name} (already in checkpoint)")
+            continue
         expected = {e.strip() for e in (row.get("expected") or "").split(";") if e.strip()}
         unknown = expected - set(ALL_LABELS)
         if unknown:
@@ -276,6 +289,22 @@ def main() -> int:
             mix_segs = merge_segments(mix_wins, "mix")
         det, det_mix = detected_labels(segs, a.min_seconds), detected_labels(mix_segs, a.min_seconds)
         all_segments[src.name] = [s.to_json() for s in segs]
+        with ckpt.open(
+            "a"
+        ) as f:  # raw window scores: lets eval/identify_rescore.py try other rules without re-running models
+            f.write(
+                json.dumps(
+                    {
+                        "song": src.name,
+                        "expected": sorted(expected),
+                        "labels": LABELS,
+                        "all_labels": ALL_LABELS,
+                        "stems": {k: d["dump"] for k, d in diag.items()},
+                        "mix": mix_diag["dump"],
+                    }
+                )
+                + "\n"
+            )
         line = f"\n## {src.name}\n- per-stem named: {sorted(det) or 'nothing'}\n- full-mix baseline named: {sorted(det_mix) or 'nothing'}"
         if expected:
             r, rm = score_song(expected, det), score_song(expected, det_mix)

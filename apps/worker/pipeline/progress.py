@@ -4,12 +4,13 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 # (status name used by the job lifecycle, weight)
-WEIGHTS: dict[str, int] = {"ingest": 5, "separate": 50, "polish": 20, "split": 15, "encode": 10}
+WEIGHTS: dict[str, int] = {"ingest": 5, "separate": 50, "polish": 20, "split": 15, "drumsplit": 20, "encode": 10}
 STATUS = {
     "ingest": "downloading",
     "separate": "separating",
     "polish": "polishing",
     "split": "splitting",
+    "drumsplit": "drumsplit",
     "encode": "encoding",
 }
 

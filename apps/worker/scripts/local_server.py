@@ -32,6 +32,12 @@ FILTERS = {
     "lead": "highpass=f=300,lowpass=f=4000",
     "backing": "highpass=f=200,lowpass=f=2500,volume=0.6",
     "drums": "highpass=f=2000",
+    "kick": "lowpass=f=120",
+    "snare": "bandpass=f=1800:width_type=h:w=1500",
+    "toms": "bandpass=f=250:width_type=h:w=200",
+    "hihat": "highpass=f=6000",
+    "ride": "bandpass=f=4000:width_type=h:w=2500",
+    "crash": "highpass=f=3000,volume=0.6",
     "bass": "lowpass=f=250",
     "other": "bandpass=f=1000:width_type=h:w=800",
     "guitar": "bandpass=f=800:width_type=h:w=600",
@@ -56,6 +62,8 @@ def fake_pipeline(input_path, workdir, options: JobOptions, on_progress, job_id=
         kinds.append("vocals_polished")
     if options.split_lead:
         kinds += ["lead", "backing"]
+    if options.split_drums:
+        kinds += ["kick", "snare", "hihat"]
     made = {"original": ing["original"]}
     (workdir / "fake").mkdir(exist_ok=True)
     for k in kinds:

@@ -59,3 +59,37 @@ def test_collapsed_embeddings_are_detected() -> None:
     assert poc.embeddings_collapsed(same)  # what laion/larger_clap_music produced: every prompt identical
     spread = np.array([[1.0, 0, 0], [0, 1.0, 0], [0.1, 0.1, 1.0]])
     assert not poc.embeddings_collapsed(spread)
+
+
+def _rescore():
+    spec2 = importlib.util.spec_from_file_location(
+        "identify_rescore", Path(__file__).parent.parent / "eval" / "identify_rescore.py"
+    )
+    mod = importlib.util.module_from_spec(spec2)
+    spec2.loader.exec_module(mod)
+    return mod
+
+
+def _win(t: float, probs: list[float], cos: list[float]) -> dict:
+    return {"t": t, "end": t + 5, "probs": probs, "cos": cos}
+
+
+def test_rescore_top_k_names_a_second_instrument_only_when_it_is_strong_enough() -> None:
+    rs = _rescore()
+    labels = ["drum kit", "shaker", "congas"]
+    w = _win(0, [0.55, 0.35, 0.10], [0.4, 0.4, 0.3])
+    assert rs.select(w, labels, top_k=1, min_score=0.5, min_cos=0.28, second_min_score=0.3) == [("drum kit", 0.55)]
+    got = rs.select(w, labels, top_k=2, min_score=0.5, min_cos=0.28, second_min_score=0.3)
+    assert [lab for lab, _ in got] == ["drum kit", "shaker"]
+    weak = _win(0, [0.55, 0.35, 0.10], [0.4, 0.1, 0.3])  # second label fails the raw-cosine floor
+    assert [lab for lab, _ in rs.select(weak, labels, top_k=2, min_score=0.5, min_cos=0.28, second_min_score=0.3)] == [
+        "drum kit"
+    ]
+
+
+def test_rescore_needs_enough_total_seconds_to_name_a_label() -> None:
+    rs = _rescore()
+    labels = ["strings", "organ"]
+    wins = [_win(0, [0.9, 0.1], [0.4, 0.2]), _win(5, [0.9, 0.1], [0.4, 0.2]), _win(10, [0.1, 0.9], [0.2, 0.4])]
+    rule = {"top_k": 1, "min_score": 0.5, "min_cos": 0.28, "second_min_score": 0.3}
+    assert rs.detect(wins, labels, 10, **rule) == {"strings"}  # 10 s of strings; organ below its low cosine

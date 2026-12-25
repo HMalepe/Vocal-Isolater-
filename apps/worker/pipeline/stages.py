@@ -14,6 +14,7 @@ from .models import (
     DEMUCS_6,
     DENOISE,
     DEREVERB,
+    DRUMSEP,
     KARAOKE,
     VOCALS_2STEM,
     VOCALS_MEL,
@@ -105,6 +106,18 @@ def polish(vocals: Path, workdir: Path, options: JobOptions) -> Path:
         return current
     current = run_model(DENOISE, current, out / "denoise")["clean"]
     return audio.loudnorm(current, out / "vocals_polished.wav")
+
+
+# A part quieter than this is the model producing "nothing" (e.g. a track with no cymbals): drop it
+# rather than show an empty lane. Measured on a real hip-hop drum stem: kick -17, snare -34, hi-hat -37,
+# toms -53, ride -62, crash -67 dBFS.
+SILENT_PART_DB = -50.0
+
+
+def split_drums(drums: Path, workdir: Path, options: JobOptions) -> dict[str, Path]:
+    """Splits a drum stem into kick / snare / toms / hihat / ride / crash, dropping near-silent parts."""
+    parts = run_model(DRUMSEP, drums, workdir / "drumsplit")
+    return {kind: p for kind, p in parts.items() if audio.rms_dbfs(p) > SILENT_PART_DB}
 
 
 def split_lead(vocals: Path, workdir: Path, options: JobOptions) -> dict[str, Path]:

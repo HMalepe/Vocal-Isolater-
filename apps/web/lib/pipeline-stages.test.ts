@@ -6,7 +6,7 @@ import { barsFromChannel } from "./client/audio-meta";
 describe("stagesFor", () => {
   it("matches the worker plan", () => {
     const ids = (o: Parameters<typeof stagesFor>[0]) => stagesFor(o).map((s) => s.id);
-    expect(ids({ polish: "off", split_lead: false, stems: 2 })).toEqual([
+    expect(ids({ polish: "off", split_lead: false, split_drums: false, stems: 2 })).toEqual([
       "downloading",
       "separating",
       "encoding",
@@ -80,5 +80,26 @@ describe("waveform bars", () => {
     const bars = barsFromChannel(data, 10);
     expect(Math.max(...bars)).toBe(1);
     expect(bars[0]).toBeCloseTo(0.25);
+  });
+});
+
+describe("drum split stage", () => {
+  it("runs after the lead/backing split, before export, and only when asked", () => {
+    const ids = (o: Parameters<typeof stagesFor>[0]) => stagesFor(o).map((s) => s.id);
+    expect(ids({ polish: "light", split_lead: true, split_drums: true, stems: 4 })).toEqual([
+      "downloading",
+      "separating",
+      "polishing",
+      "splitting",
+      "drumsplit",
+      "encoding",
+    ]);
+    expect(ids({ polish: "off", split_lead: false, split_drums: false, stems: 4 })).not.toContain(
+      "drumsplit",
+    );
+  });
+  it("is marked active while the worker reports drumsplit", () => {
+    const stages = stagesFor({ polish: "off", split_lead: false, split_drums: true, stems: 6 });
+    expect(stageStates(stages, "drumsplit")).toEqual(["done", "done", "active", "pending"]);
   });
 });

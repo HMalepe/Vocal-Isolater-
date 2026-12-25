@@ -95,7 +95,12 @@ export function OptionsPanel({
           label="Stems"
           value={value.stems}
           onChange={(v) =>
-            onChange({ ...value, stems: v, quality: v > 2 ? "standard" : value.quality })
+            onChange({
+              ...value,
+              stems: v,
+              quality: v > 2 ? "standard" : value.quality,
+              split_drums: v > 2 ? value.split_drums : false, // no drum stem in 2-stem mode
+            })
           }
           options={[
             { value: 2, label: "2" },
@@ -121,6 +126,14 @@ export function OptionsPanel({
         hint="Separate the lead vocal from harmonies"
         checked={value.split_lead}
         onChange={(v) => set("split_lead", v)}
+      />
+      <Toggle
+        label="Split drums"
+        hint="Kick, snare, hi-hat and cymbals as separate stems"
+        checked={value.split_drums}
+        onChange={(v) => set("split_drums", v)}
+        disabled={!multi}
+        why="Needs 4 or 6 stems."
       />
       <Toggle
         label="Max quality"

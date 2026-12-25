@@ -7,6 +7,7 @@ describe("job schemas", () => {
       mode: "both",
       polish: "off",
       split_lead: false,
+      split_drums: false,
       stems: 2,
       quality: "standard",
     });

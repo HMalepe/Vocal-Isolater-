@@ -36,6 +36,11 @@ DEMUCS_6 = ModelSpec(
         "piano": "piano",
     },
 )
+# Verified on a real drum stem: six outputs named kick, snare, toms, hh, ride, crash.
+DRUMSEP = ModelSpec(
+    "MDX23C-DrumSep-aufr33-jarredou.ckpt",
+    {"kick": "kick", "snare": "snare", "toms": "toms", "hh": "hihat", "ride": "ride", "crash": "crash"},
+)
 DEREVERB = ModelSpec("UVR-DeEcho-DeReverb.pth", {"no reverb": "clean", "reverb": "removed"})
 DENOISE = ModelSpec("UVR-DeNoise-Lite.pth", {"no noise": "clean", "noise": "removed"})
 KARAOKE = ModelSpec(

@@ -1,6 +1,7 @@
 import type { JobOptions, JobStatus } from "@stemcraft/shared";
 
-export type StageId = "downloading" | "separating" | "polishing" | "splitting" | "encoding";
+export type StageId =
+  "downloading" | "separating" | "polishing" | "splitting" | "drumsplit" | "encoding";
 export type Stage = { id: StageId; label: string; active: string };
 
 const ALL: Record<StageId, Stage> = {
@@ -8,14 +9,18 @@ const ALL: Record<StageId, Stage> = {
   separating: { id: "separating", label: "Separate", active: "Pulling the vocals…" },
   polishing: { id: "polishing", label: "Polish", active: "Removing reverb…" },
   splitting: { id: "splitting", label: "Split", active: "Splitting harmonies…" },
+  drumsplit: { id: "drumsplit", label: "Drums", active: "Splitting the drum kit…" },
   encoding: { id: "encoding", label: "Export", active: "Exporting stems…" },
 };
 
 /** Stages the worker will actually run for these options (mirrors apps/worker pipeline.run.plan). */
-export function stagesFor(o: Pick<JobOptions, "polish" | "split_lead" | "stems">): Stage[] {
+export function stagesFor(
+  o: Pick<JobOptions, "polish" | "split_lead" | "stems"> & { split_drums?: boolean },
+): Stage[] {
   const ids: StageId[] = ["downloading", "separating"];
   if (o.polish !== "off") ids.push("polishing");
   if (o.split_lead) ids.push("splitting");
+  if (o.split_drums) ids.push("drumsplit");
   ids.push("encoding");
   return ids.map((id) => {
     const s = { ...ALL[id] };

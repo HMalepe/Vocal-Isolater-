@@ -60,6 +60,7 @@ def setup() -> None:
         models.VOCALS_MEL,
         models.DEMUCS_4,
         models.DEMUCS_6,
+        models.DRUMSEP,
         models.DEREVERB,
         models.DENOISE,
         models.KARAOKE,

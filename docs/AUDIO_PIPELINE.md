@@ -56,3 +56,13 @@ DeNoise-Lite → `No Noise`, `Noise`. Mapping lives in `apps/worker/pipeline/mod
 Newer de-reverb / karaoke checkpoints exist (e.g. `dereverb_mel_band_roformer_anvuew_sdr_19.1729.ckpt`); evaluate them with `make eval` before swapping the registry entry.
 
 Karaoke model semantics (`Vocals` = lead, `Instrumental` = backing) are assumed from the model card and must be confirmed by ear on real songs via `make eval`.
+
+## Stage 3b — Drum split (optional, 4 or 6 stems)
+
+`MDX23C-DrumSep-aufr33-jarredou.ckpt` on the drums stem. **Verified on a real drum stem** (40 s excerpt of a hip-hop track):
+output labels are `kick, snare, toms, hh, ride, crash` (six, not five); mapped to our kinds `kick, snare, toms, hihat, ride, crash`.
+Objective checks: the six parts sum to within 2.1% of the input drum stem; kick has 95% of its energy below 150 Hz
+(centroid 83 Hz), snare centroid ≈ 2 kHz, hi-hat has 80% of its energy above 5 kHz. Parts quieter than −50 dBFS are dropped
+(measured: toms −53, ride −62, crash −67 dBFS on a track that has none of them; kick −17, snare −34, hi-hat −37).
+CPU time is large (≈9 min for 40 s on 4 shared cores); GPU time per song is **not yet measured**, so check it against the 900 s job limit after deploying.
+Not verified by ear.

@@ -39,6 +39,8 @@ def plan(options: JobOptions) -> list[str]:
         s.append("polish")
     if options.split_lead:
         s.append("split")
+    if options.split_drums:
+        s.append("drumsplit")
     s.append("encode")
     return s
 
@@ -97,6 +99,8 @@ def run_pipeline(
         for k in ("drums", "bass", "other", "guitar", "piano"):
             if k in sep:
                 final[k] = sep[k]
+    if options.split_drums:
+        final.update(timed("drumsplit", stages.split_drums, sep["drums"], workdir, options))
 
     analysis_src = sep.get("instrumental", ing["normalized"])
     tracker.begin("encode")

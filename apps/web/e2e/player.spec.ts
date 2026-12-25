@@ -57,6 +57,35 @@ const clickAt = async (page: Page, kind: string, frac: number) => {
   await page.mouse.click(box.x + box.width * frac, box.y + box.height / 2);
 };
 
+test.describe("drum parts", () => {
+  test("show up as their own lanes between Drums and Bass, in the drum colours", async ({
+    page,
+  }) => {
+    const kinds = ["original", "vocals", "instrumental", "drums", "kick", "snare", "hihat"];
+    const job = {
+      ...done,
+      options: { ...OPTIONS, stems: 4, split_drums: true },
+      stems: kinds.flatMap((k) => (k === "original" ? [stem(k)] : [stem(k), stem(k, "wav")])),
+    };
+    await page.route(`**/api/jobs/${JOB}`, (r) => r.fulfill({ json: job }));
+    await page.route(`**/api/jobs/${JOB}/peaks/*`, (r) => r.fulfill({ json: peaks }));
+    await page.route(`**/api/jobs/${JOB}/stems/*.mp3`, (r) =>
+      r.fulfill({ body: MP3, contentType: "audio/mpeg" }),
+    );
+    await page.goto(`/job/${JOB}`);
+    await expect(page.getByTestId("stem-player")).toBeVisible();
+    for (const k of ["drums", "kick", "snare", "hihat"])
+      await expect(page.getByTestId(`lane-${k}`)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Solo Hi-hat" })).toBeVisible();
+    await expect(page.getByText("drum split")).toBeVisible(); // option chip in the header
+    const order = await page
+      .locator('[data-testid^="lane-"]')
+      .evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
+    expect(order.indexOf("lane-kick")).toBeGreaterThan(order.indexOf("lane-drums"));
+    expect(order.indexOf("lane-hihat")).toBeGreaterThan(order.indexOf("lane-snare"));
+  });
+});
+
 test.describe("stem player", () => {
   test("shows header facts and one lane per stem; original starts muted", async ({ page }) => {
     await openPlayer(page);
