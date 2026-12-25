@@ -27,3 +27,5 @@ eval/clips/*
 test-results/
 playwright-report/
 docs/demo/
+apps/worker/eval/synth/
+apps/worker/eval/songs_synth.csv
